@@ -261,6 +261,16 @@ select t.chk('I5 anonyme refusé','anonyme',format('select * from public.list_co
 select t.chk('I6 pas la formation interne d''un employeur','ifap_admin',format('select * from public.list_course_enrollments(%L)',t.id('3',7)),'0');
 select t.chk('I7 fiches apprenants toujours fermées','ifap_admin',format('select 1 from public.learners where organization_id=%L',t.id('1',2)),'0');
 
+-- J. Vérification publique d'une attestation (sans compte, par le seul jeton)
+select t.chk('J1 anonyme vérifie une attestation par son jeton','anonyme',
+  format('select * from public.verify_attestation(%L)',(select verification_token from public.attestations order by issued_at limit 1)),'1');
+select t.chk('J2 jeton inconnu : rien','anonyme',format('select * from public.verify_attestation(%L)',gen_random_uuid()),'0');
+select t.chk('J3 utilisateur connecté vérifie aussi','autre_admin',
+  format('select * from public.verify_attestation(%L)',(select verification_token from public.attestations order by issued_at limit 1)),'1');
+select t.chk('J4 anonyme : table des attestations toujours fermée','anonyme','select * from public.attestations','refus');
+select t.chk('J5 anonyme : fonction privée toujours inaccessible','anonyme',
+  format('select * from app_private.verify_attestation(%L)',gen_random_uuid()),'refus');
+
 \o
 select n, nom, left(detail,100) detail from t.res where not ok order by n;
 select count(*) filter (where ok) as reussis, count(*) filter (where not ok) as echecs from t.res;

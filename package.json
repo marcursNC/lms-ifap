@@ -10,11 +10,13 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@supabase/ssr": "latest",
     "@supabase/supabase-js": "latest",
     "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.3",
     "next": "latest",
+    "pdf-lib": "^1.17.1",
     "react": "latest",
     "react-dom": "latest",
     "resend": "latest"
