@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '../../lib/supabase-browser'
+import { loginTarget } from '../../lib/safe-path.mjs'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -29,7 +30,7 @@ export default function Login() {
         return
       }
 
-      window.location.assign('/')
+      window.location.assign(loginTarget(window.location.search, window.location.origin))
     } catch {
       setError('Impossible de joindre le service de connexion. Vérifiez votre connexion puis réessayez.')
     } finally {
