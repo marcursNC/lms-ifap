@@ -110,7 +110,7 @@ a.resource-complete{display:inline-flex;align-items:center;text-decoration:none}
 .sheet-status{margin:0;padding:10px 12px;border-radius:8px;background:#fff4e0;color:#6b4500}
 .sheet-status.ready{background:#e8f6ec;color:#17633a}
 .editor-form .sheet-small{justify-self:start}
-@media(max-width:1200px){.sheet{grid-template-columns:1fr}.sheet-preview{position:static}}
+@media(max-width:1500px){.sheet{grid-template-columns:1fr}.sheet-preview{position:static}}
 @media(max-width:800px){.detail-cover{display:none}}
 
 /* ---------- Charte IFAP : cadre commun et aplats ---------- */
@@ -233,3 +233,50 @@ body{background:var(--ground);color:var(--ink);line-height:1.5}
   .page{padding:18px 16px 40px}
   .row-actions{min-width:0;width:100%;justify-content:flex-start}
 }
+
+/* ---------- Espace de gestion ---------- */
+.table th{position:relative}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nowrap{white-space:nowrap}
+.top{flex-wrap:wrap;align-items:flex-start}
+.top>div:first-child{flex:1 1 320px;min-width:0}
+.top>.actions{justify-content:flex-end;max-width:100%}
+.top-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;color:var(--muted)}
+.card h2{font-size:19px;font-weight:900;margin-top:0}
+.card.flush{padding:0}
+.card.flush>.table th,.card.flush>.table td{padding-left:20px;padding-right:12px}
+.card.flush>.table tbody tr:last-child td{border-bottom:0}
+.table td{vertical-align:middle}
+.table tbody tr:hover{background:#FAFBFB}
+.cell-main{min-width:260px;max-width:520px}
+.cell-main a:hover b{color:var(--teal-text);text-decoration:underline}
+.page>.card+.card,.page>.grid2+.card,.page>.card+.grid2,.dashboard-course+.grid2{margin-top:18px}
+.grid2{align-items:start}
+.grid2>.card{margin-top:0;min-width:0}
+form.card{margin-bottom:18px}
+.course-summary{margin-bottom:18px}
+.course-summary>p{margin-top:0;max-width:72ch}
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:16px 0 0;border-top:1px solid var(--line)}
+.stat-strip>div{padding:12px 16px 0 0}
+.stat-strip dt{font-size:13px;color:var(--muted)}
+.stat-strip dd{margin:2px 0 0;font-weight:900}
+.dashboard-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.dashboard-kpis>.card{border:0;border-radius:0;border-top:5px solid var(--teal);margin:0;padding:14px 16px}
+.dashboard-kpis .kpi{font-size:28px;font-weight:900;margin-top:4px}
+.filter-title{font-weight:900;color:var(--ink)}
+.session-card,.mini-note{background:var(--ground)}
+.login-page{min-height:100vh;display:grid;place-items:center;padding:18px}
+.login-card{width:100%;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.login-brand{display:flex;align-items:baseline;gap:10px;padding:18px 28px;background:var(--teal);color:var(--ink)}
+.login-brand b{font-size:28px;font-weight:900}
+.login-brand span{font-size:16px;font-weight:700}
+.login-body{padding:24px 28px}
+.login-body h1{margin:0 0 6px;font-size:26px;font-weight:900}
+.login-body>p:first-of-type{margin-top:0}
+@media(max-width:1150px){.dashboard-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:950px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.top>div:first-child{flex-basis:auto}.top>.actions{justify-content:flex-start}.card.flush>.table{white-space:normal}.cell-main{min-width:220px}}
+.stat-card{margin:0;padding:6px 20px 18px;border-top:1px solid var(--line)}
+.dashboard-filters .filter-title{grid-column:1/-1}
+.card.form{max-width:760px}
+.card.form .actions{justify-content:flex-start}

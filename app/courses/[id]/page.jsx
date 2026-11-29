@@ -12,6 +12,7 @@ import {
 import { isCourseOwnerAdmin } from '../../../lib/enrollment-rules.mjs'
 import { publishError } from '../../../lib/content-rules.mjs'
 import { formatDuration, missingForCatalog } from '../../../lib/course-sheet.mjs'
+import { courseStatus, excerpt } from '../../../lib/admin-labels.mjs'
 
 // Actions proposées selon le statut : [statut visé, bouton, confirmation]
 const ACTIONS = {
@@ -110,15 +111,15 @@ export default function Course() {
         <div>
           <div className="eyebrow">FORMATION</div>
           <h1>{loading ? 'Chargement…' : course?.title || 'Formation introuvable'}</h1>
-          <div className="muted">{course?.organizations?.name || '—'} · {course?.status || ''}</div>
+          {course && <div className="top-meta"><span>{course.organizations?.name || '—'}</span><span className={`state ${courseStatus(course.status).tone}`}>{courseStatus(course.status).label}</span><span className="state">{course.visibility === 'ifap_catalog' ? 'Catalogue IFAP' : 'Formation privée'}</span></div>}
         </div>
         <div className="actions">
-          <Link className="btn secondary" href="/courses">Retour</Link>
+          <Link className="btn secondary" href="/courses">← Formations</Link>
           {isCourseOwnerAdmin(course, memberships) && <Link className="btn secondary" href={`/courses/${id}/suivi`}>Suivi et validation</Link>}
           {editable && <Link className="btn secondary" href={`/courses/${id}/contenu`}>Modifier le contenu</Link>}
           {editable && <Link className="btn secondary" href={`/courses/${id}/evaluations`}>Évaluations</Link>}
           {editable && course.status === 'draft' && <button className="btn" onClick={publish} disabled={busy}>Publier</button>}
-          {editable && course.visibility !== 'ifap_catalog' && course.organizations?.kind === 'ifap' && <button className="btn" onClick={publishCatalog} disabled={busy}>Publier au catalogue IFAP</button>}
+          {editable && course.visibility !== 'ifap_catalog' && course.organizations?.kind === 'ifap' && <button className="btn secondary" onClick={publishCatalog} disabled={busy}>Publier au catalogue IFAP</button>}
           {freeTargets.length > 0 && <button className="btn" onClick={() => setShowDeploy(v => !v)}>+ Déployer</button>}
         </div>
       </div>
@@ -142,18 +143,17 @@ export default function Course() {
 
       {course && (
         <>
-          <div className="hero">
-            <div className="badge">{course.visibility === 'ifap_catalog' ? 'Catalogue IFAP' : 'Formation privée'}</div>
-            <p>{course.summary || course.description || 'Aucune description.'}</p>
+          <div className="card course-summary">
+            <p>{course.summary || excerpt(course)}</p>
             {editable && missingForCatalog(course).length > 0 && <p className="muted small">Fiche incomplète : il manque {missingForCatalog(course).join(', ')}. <Link href={`/courses/${id}/contenu`}>Compléter la fiche</Link></p>}
-            <div className="grid" style={{ marginTop: 16 }}>
+            <dl className="stat-strip">
               <K label="Durée" value={formatDuration(course.duration_minutes) || '—'} />
               <K label="Modalité" value={course.modality || '—'} />
               <K label="Public" value={course.target_audience || '—'} />
               <K label="Déploiements" value={deployments.length} />
-            </div>
+            </dl>
           </div>
-          <div className="grid2">
+          <div className="grid2 course-panels">
             <div className="card">
               <h2>Parcours</h2>
               {modules.length === 0 ? <div className="empty">Aucun module pour le moment.</div> : modules.map((m, i) => (
@@ -197,5 +197,5 @@ export default function Course() {
 }
 
 function K({ label, value }) {
-  return <div className="card"><div className="muted small">{label}</div><b>{value}</b></div>
+  return <div><dt>{label}</dt><dd>{value}</dd></div>
 }

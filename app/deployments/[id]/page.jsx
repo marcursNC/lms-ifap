@@ -130,13 +130,12 @@ export default function DeploymentPage() {
       {message && <div className="success">{message}</div>}
       {error && <div className="error">{error}</div>}
 
-      <div className="grid">
-        <div className="card"><div className="muted small">ORGANISATION</div><div className="kpi">{dep?.organizations?.name || '—'}</div></div>
-        <div className="card"><div className="muted small">INSCRITS</div><div className="kpi">{allowed ? [...enrolled.values()].filter(isActiveEnrollment).length : '—'}</div></div>
-        <div className="card"><div className="muted small">CAPACITÉ</div><div className="kpi">{dep?.capacity || '∞'}</div></div>
-        <div className="card"><div className="muted small">STATUT</div><div className="kpi">{STATUS_LABELS[dep?.status] || '—'}</div></div>
-        <div className="card"><div className="muted small">MODE</div><div className="kpi">{MODE_LABELS[dep?.enrollment_mode] || '—'}</div></div>
-      </div>
+      <dl className="card stat-strip stat-card">
+        <div><dt>Inscrits</dt><dd>{allowed ? [...enrolled.values()].filter(isActiveEnrollment).length : '—'}</dd></div>
+        <div><dt>Capacité</dt><dd>{dep?.capacity || 'Sans limite'}</dd></div>
+        <div><dt>Statut</dt><dd>{STATUS_LABELS[dep?.status] || '—'}</dd></div>
+        <div><dt>Mode d’inscription</dt><dd>{MODE_LABELS[dep?.enrollment_mode] || '—'}</dd></div>
+      </dl>
 
       {dep && (allowed ? (
         <div className="card" style={{ marginTop: 18 }}>

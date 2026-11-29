@@ -39,9 +39,10 @@ export default function Login() {
   }
 
   return (
-    <main className="shell">
-      <section className="card login">
-        <div className="eyebrow">LMS IFAP</div>
+    <main className="login-page">
+      <section className="login-card">
+        <div className="login-brand"><b>IFAP</b><span>Formation</span></div>
+        <div className="login-body">
         <h1>Connexion</h1>
         <p>Accédez à votre espace de formation avec votre adresse e-mail et votre mot de passe.</p>
 
@@ -72,7 +73,7 @@ export default function Login() {
 
           {error && <div className="error" role="alert">{error}</div>}
 
-          <button type="submit" disabled={loading}>
+          <button type="submit" className="btn" disabled={loading}>
             {loading ? 'Connexion en cours…' : 'Se connecter'}
           </button>
         </form>
@@ -80,6 +81,7 @@ export default function Login() {
         <p className="muted small" style={{ marginTop: 18 }}>
           Vous n’avez pas encore de mot de passe ou vous l’avez oublié ? Contactez l’administrateur de votre organisation.
         </p>
+        </div>
       </section>
     </main>
   )

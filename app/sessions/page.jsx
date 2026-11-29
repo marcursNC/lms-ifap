@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Shell from '../../components/Shell'
 import { createClient } from '../../lib/supabase-browser'
+import { sessionModeLabel } from '../../lib/admin-labels.mjs'
 
 function SessionsContent() {
   const params = useSearchParams()
@@ -160,9 +161,9 @@ function SessionsContent() {
         </form>
       )}
 
-      <div className="card">
+      <div className="card flush">
         {loading ? (
-          <div>Chargement…</div>
+          <div className="empty">Chargement…</div>
         ) : rows.length === 0 ? (
           <div className="empty">Aucune session.</div>
         ) : (
@@ -174,8 +175,8 @@ function SessionsContent() {
                   <td><Link className="text-link" href={`/sessions/${r.id}`}><b>{r.title}</b></Link></td>
                   <td>{r.deployments?.courses?.title || '—'}</td>
                   <td>{r.deployments?.organizations?.name || '—'}</td>
-                  <td>{r.start_at ? new Date(r.start_at).toLocaleString('fr-FR') : 'À planifier'}</td>
-                  <td>{r.mode || '—'}</td>
+                  <td>{r.start_at ? new Date(r.start_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'À planifier'}</td>
+                  <td>{sessionModeLabel(r.mode)}</td>
                   <td>{r.location || '—'}</td>
                   <td>{r.capacity || '—'}</td>
                 </tr>
