@@ -1,1 +1,1 @@
-import './globals.css';export const metadata={title:'LMS IFAP',description:'Plateforme LMS multi-organisations IFAP'};export default function RootLayout({children}){return <html lang="fr"><body>{children}</body></html>}
+import '@fontsource/lato/400.css';import '@fontsource/lato/700.css';import '@fontsource/lato/900.css';import './globals.css';export const metadata={title:'LMS IFAP',description:'Plateforme LMS multi-organisations IFAP'};export default function RootLayout({children}){return <html lang="fr"><body>{children}</body></html>}

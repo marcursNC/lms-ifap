@@ -2,29 +2,43 @@
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {createClient} from '../lib/supabase-browser'
+import Icon from './Icon'
 
 const nav=[
- {key:'dashboard',label:'Pilotage',href:'/'},
- {key:'learner',label:'Mon espace',href:'/learner'},
- {key:'courses',label:'Formations',href:'/courses'},
- {key:'catalog',label:'Catalogue IFAP',href:'/catalog'},
- {key:'learners',label:'Apprenants',href:'/learners'},
- {key:'sessions',label:'Sessions',href:'/sessions'},
- {key:'certificates',label:'Attestations',href:'/certificates'},
+ {key:'dashboard',label:'Pilotage',href:'/',icon:'chart'},
+ {key:'learner',label:'Mon espace',href:'/learner',icon:'home'},
+ {key:'courses',label:'Formations',href:'/courses',icon:'book'},
+ {key:'catalog',label:'Catalogue',href:'/catalog',icon:'grid'},
+ {key:'learners',label:'Apprenants',href:'/learners',icon:'users'},
+ {key:'sessions',label:'Sessions',href:'/sessions',icon:'calendar'},
+ {key:'certificates',label:'Attestations',href:'/certificates',icon:'award'},
 ]
+const LEARNER=['learner','catalog','certificates']
+const ROLES={learner:'Stagiaire',trainer:'Formateur',org_admin:'Administration',platform_admin:'Administration'}
+
 export default function Shell({children,active}){
- const [email,setEmail]=useState(''),[org,setOrg]=useState(''),[role,setRole]=useState('')
- useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(user){setEmail(user.email||'');const {data}=await s.from('organization_members').select('role,organizations(name)').eq('user_id',user.id).limit(1).maybeSingle();setOrg(data?.organizations?.name||'');setRole(data?.role||'')}})()},[])
+ const [email,setEmail]=useState(''),[org,setOrg]=useState(''),[role,setRole]=useState(null)
+ useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user)return;setEmail(user.email||'');const {data}=await s.from('organization_members').select('role,organizations(name)').eq('user_id',user.id).limit(1).maybeSingle();setOrg(data?.organizations?.name||'');setRole(data?.role||'')})()},[])
  const logout=async()=>{await createClient().auth.signOut();window.location.href='/login'}
  const learner=role==='learner'
- return <div className="app-shell">
-  <aside className="side">
-   <Link href={learner?'/learner':'/'} className="brand"><span className="brand-mark">I</span><span><b>IFAP</b><small>LMS</small></span></Link>
-   <div className="org-context"><span className="online-dot"/> {org||'Espace formation'}</div>
-   <nav className="nav">{nav.filter(x=>learner ? ['learner','catalog'].includes(x.key) : x.key!=='catalog').map(x=><Link key={x.key} className={active===x.key?'active':''} href={x.href}><span className="nav-icon">{icons[x.key]}</span>{x.label}</Link>)}</nav>
-   <div className="side-bottom"><div className="profile-mini"><div className="avatar">{(email||'U').slice(0,1).toUpperCase()}</div><div><b>{learner?'Mon compte':'Administration'}</b><span>{email}</span></div></div><button className="logout" onClick={logout}>Se déconnecter</button></div>
-  </aside>
-  <main className="main">{children}</main>
+ // Tant que le rôle n'est pas connu, le menu reste vide : un stagiaire ne voit pas passer le menu d'administration.
+ const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog')
+ return <div className="shell">
+  <a className="skip-link" href="#contenu">Aller au contenu</a>
+  <header className="topbar">
+   <Link href={learner?'/learner':'/'} className="wordmark"><b>IFAP</b><span>Formation</span></Link>
+   <span className="topbar-org">{org}</span>
+   <div className="topbar-user">
+    <div className="topbar-id"><b>{ROLES[role]||'Mon compte'}</b><span>{email}</span></div>
+    <span className="topbar-avatar" aria-hidden="true">{(email||'?').slice(0,1).toUpperCase()}</span>
+    <button type="button" className="topbar-logout" onClick={logout}><Icon name="logout" size={18}/><span>Se déconnecter</span></button>
+   </div>
+  </header>
+  <div className="shell-body">
+   <nav className={learner?'rail rail-learner':'rail'} aria-label="Menu principal">
+    {items.map(x=><Link key={x.key} href={x.href} className={active===x.key?'rail-link current':'rail-link'} aria-current={active===x.key?'page':undefined}><Icon name={x.icon}/><span>{x.label}</span></Link>)}
+   </nav>
+   <main className="page" id="contenu">{children}</main>
+  </div>
  </div>
 }
-const icons={dashboard:'⌂',learner:'✦',catalog:'✧',courses:'▣',learners:'♙',sessions:'◷',certificates:'◇'}

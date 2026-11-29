@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { learnerOverview, moduleState } from '../lib/learner-rules.mjs'
+import { learnerOverview, moduleState, cardState, resumeTarget } from '../lib/learner-rules.mjs'
 
 const row = (id, status, progress, dep = { status: 'available', courses: { title: 'F' + id } }) => ({ id, status, progress, deployments: dep })
 
@@ -39,4 +39,22 @@ test('module sans ressource obligatoire : validation manuelle tant que le parcou
 })
 test('documents hors module : aucun état de module', () => {
   assert.deepEqual(moduleState({ id: null, resources: [res('1')] }, { resources: new Set(['1']), modules: new Set(), status: 'in_progress' }), { done: false, canValidate: false, blocked: false })
+})
+
+test('carte d’une inscription : libellé et action selon l’état réel', () => {
+  const c = (status, progress = 0, attested = false) => cardState({ status, progress }, attested)
+  assert.deepEqual(c('enrolled'), { label: 'Non commencée', tone: 'new', action: 'Commencer', attestation: false })
+  assert.deepEqual(c('started'), { label: 'En cours', tone: 'now', action: 'Reprendre', attestation: false })
+  assert.deepEqual(c('in_progress', 40), { label: 'En cours, 40 %', tone: 'now', action: 'Reprendre', attestation: false })
+  assert.deepEqual(c('completed', 100, true), { label: 'Terminée', tone: 'done', action: 'Revoir', attestation: true })
+  assert.deepEqual(c('completed', 100), { label: 'Terminée', tone: 'done', action: 'Revoir', attestation: false })
+  assert.deepEqual(c('awaiting_validation', 100), { label: 'À valider', tone: 'now', action: 'Revoir', attestation: false })
+  assert.deepEqual(c('pending'), { label: 'En attente', tone: 'new', action: 'Voir', attestation: false })
+})
+test('contenu à ouvrir : le premier obligatoire non terminé, sinon le premier', () => {
+  const list = [res('a', false), res('b'), res('c')]
+  assert.equal(resumeTarget(list, new Set()).id, 'b')
+  assert.equal(resumeTarget(list, new Set(['b'])).id, 'c')
+  assert.equal(resumeTarget(list, new Set(['b', 'c'])).id, 'a')
+  assert.equal(resumeTarget([], new Set()), null)
 })
