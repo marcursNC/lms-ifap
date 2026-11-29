@@ -5,6 +5,7 @@ import Shell from '../components/Shell'
 import {createClient} from '../lib/supabase-browser'
 import {sessionModeLabel,overview,scopeText} from '../lib/admin-labels.mjs'
 import Icon from '../components/Icon'
+import {isLearnerAccount} from '../lib/affiliations.mjs'
 
 export default function Page(){
  const [loading,setLoading]=useState(true)
@@ -17,8 +18,8 @@ export default function Page(){
  useEffect(()=>{(async()=>{
    const s=createClient(); const {data:{user}}=await s.auth.getUser();
    if(!user){window.location.href='/login';return}
-   const {data:member}=await s.from('organization_members').select('role').eq('user_id',user.id).limit(1).maybeSingle();
-   if(member?.role==='learner'){window.location.href='/learner';return}
+   const {data:member,error:memberError}=await s.from('organization_members').select('role').eq('user_id',user.id).limit(1).maybeSingle();
+   if(!memberError&&isLearnerAccount(member?.role||'')){window.location.href='/learner';return}
    const [en,ss,ev,ce,co,org]=await Promise.all([
     s.from('dashboard_enrollment_metrics').select('*'),
     s.from('dashboard_session_metrics').select('*').order('start_at',{ascending:false}),

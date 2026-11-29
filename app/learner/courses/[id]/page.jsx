@@ -10,19 +10,22 @@ import {cardState,moduleState,resumeTarget} from '../../../../lib/learner-rules.
 import {bulletLines,formatDuration} from '../../../../lib/course-sheet.mjs'
 import {CoverImage,useCoverUrls} from '../../../../components/CourseCover'
 import Icon from '../../../../components/Icon'
+import {pastEmployer,pickEnrollment,usablePeriods,withInscription} from '../../../../lib/affiliations.mjs'
 
 export default function LearnerCourse(){
   const {id}=useParams()
-  const [row,setRow]=useState(null),[modules,setModules]=useState([]),[resources,setResources]=useState([]),[completedResources,setCompletedResources]=useState(new Set()),[completedModules,setCompletedModules]=useState(new Set()),[loading,setLoading]=useState(true),[error,setError]=useState(''),[opened,setOpened]=useState(null),[busy,setBusy]=useState(''),[playing,setPlaying]=useState(null),[evaluations,setEvaluations]=useState([]),[passed,setPassed]=useState(new Set())
+  const [row,setRow]=useState(null),[modules,setModules]=useState([]),[resources,setResources]=useState([]),[completedResources,setCompletedResources]=useState(new Set()),[completedModules,setCompletedModules]=useState(new Set()),[loading,setLoading]=useState(true),[error,setError]=useState(''),[opened,setOpened]=useState(null),[busy,setBusy]=useState(''),[playing,setPlaying]=useState(null),[evaluations,setEvaluations]=useState([]),[passed,setPassed]=useState(new Set()),[former,setFormer]=useState('')
 
   useEffect(()=>{(async()=>{
     const s=createClient(); const {data:{user}}=await s.auth.getUser()
     if(!user){location.href='/login';return}
-    const {data:l}=await s.from('learners').select('id').eq('user_id',user.id).maybeSingle()
-    if(!l){setError('Profil apprenant introuvable.');setLoading(false);return}
-    const {data:e,error:ee}=await s.from('enrollments').select('id,status,progress,started_at,completed_at,deployment_id,deployments(id,course_id,courses(id,title,summary,description,duration_minutes,modality,objectives,target_audience,prerequisites,programme,validation_info,thumbnail_path))').eq('deployment_id',id).eq('learner_id',l.id).maybeSingle()
+    const {data:periods,error:pe}=await s.rpc('my_affiliations')
+    const ids=usablePeriods(periods||[]).map(p=>p.learner_id)
+    if(pe||!ids.length){setError(pe?.message||'Profil apprenant introuvable.');setLoading(false);return}
+    const {data:found,error:ee}=await s.from('enrollments').select('id,learner_id,status,progress,started_at,completed_at,deployment_id,deployments(id,course_id,courses(id,title,summary,description,duration_minutes,modality,objectives,target_audience,prerequisites,programme,validation_info,thumbnail_path))').eq('deployment_id',id).in('learner_id',ids)
+    const e=pickEnrollment(found||[],periods,new URLSearchParams(window.location.search).get('inscription'))
     if(ee||!e){setError(ee?.message||'Cette formation ne vous est pas accessible.');setLoading(false);return}
-    setRow(e)
+    setRow(e);setFormer(pastEmployer(e.learner_id,periods))
     const {data:m,error:me}=await s.from('course_modules').select('id,title,description,position,is_required').eq('course_id',e.deployments.course_id).is('retired_at',null).order('position')
     if(me){setError(me.message);setLoading(false);return}
     setModules(m||[])
@@ -37,7 +40,7 @@ export default function LearnerCourse(){
     setCompletedModules(new Set((acts||[]).filter(a=>a.activity_type==='module_completed'&&a.module_id).map(a=>a.module_id)))
     const {data:evs}=await s.from('evaluations').select('id,title,pass_score,is_required').eq('course_id',e.deployments.course_id).order('title')
     setEvaluations(evs||[])
-    if(evs?.length){const {data:won}=await s.from('evaluation_attempts').select('evaluation_id').eq('learner_id',l.id).eq('passed',true);setPassed(new Set((won||[]).map(a=>a.evaluation_id)))}
+    if(evs?.length){const {data:won}=await s.from('evaluation_attempts').select('evaluation_id').eq('learner_id',e.learner_id).eq('passed',true);setPassed(new Set((won||[]).map(a=>a.evaluation_id)))}
     setLoading(false)
   })()},[id])
 
@@ -112,6 +115,7 @@ export default function LearnerCourse(){
         </div>
         <div className="thumb" aria-hidden="true">{images[course?.thumbnail_path]?<CoverImage url={images[course.thumbnail_path]}/>:(course?.title||'F').slice(0,1)}</div>
       </header>
+      {former&&<div className="notice" role="status">Formation suivie quand vous étiez chez {former}.</div>}
       {row.status==='awaiting_validation'&&<div className="success" role="status">Parcours accompli. L’attestation sera délivrée après validation par l’organisme de formation.</div>}
       {row.status==='pending'&&<div className="success" role="status">Votre demande d’inscription est en attente d’acceptation par votre employeur.</div>}
       {row.status==='cancelled'&&<div className="error" role="status">Cette inscription est annulée : votre activité n’est plus enregistrée.</div>}
@@ -131,7 +135,7 @@ export default function LearnerCourse(){
           </article>}):<div className="empty">Les contenus seront bientôt disponibles.</div>}
           {evaluations.length>0&&<div className="module-resources" aria-label="Évaluations de la formation"><h3>Évaluations</h3>
             {evaluations.map(ev=><div className="resource-row" key={ev.id}><span><b>{ev.title}</b><span className="muted small">Seuil : {ev.pass_score}%{ev.is_required?' · Obligatoire':' · Facultative'}</span></span>
-              {['cancelled','pending'].includes(row?.status)?null:<Link className="resource-complete" href={`/learner/evaluations/${ev.id}`}>{passed.has(ev.id)?'✓ Réussie · Repasser':'Passer'}</Link>}</div>)}
+              {['cancelled','pending'].includes(row?.status)?null:<Link className="resource-complete" href={withInscription(`/learner/evaluations/${ev.id}`,row.id)}>{passed.has(ev.id)?'✓ Réussie · Repasser':'Passer'}</Link>}</div>)}
           </div>}
         </div></section>
         {objectives.length>0&&<section className="panel" aria-labelledby="objectifs-title"><div className="panel-body"><h2 id="objectifs-title">Vous saurez</h2><ul className="sheet-list">{objectives.map((o,i)=><li key={i}>{o}</li>)}</ul></div></section>}

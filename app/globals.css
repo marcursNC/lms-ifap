@@ -288,3 +288,4 @@ form.card{margin-bottom:18px}
 .quick b{display:block;font-weight:900}
 .quick span{font-size:14px;color:var(--muted)}
 
+.notice{background:#E2F6F7;border-left:4px solid #00B2B8;color:#00585C;padding:12px 14px;border-radius:10px}

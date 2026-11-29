@@ -11,8 +11,6 @@ export default function LearnerEvaluation(){
 
   useEffect(()=>{(async()=>{
     const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user){location.href='/login';return}
-    const {data:l}=await s.from('learners').select('id').eq('user_id',user.id).maybeSingle()
-    if(!l){setError('Profil apprenant introuvable.');setLoading(false);return}
     const {data:e,error:ee}=await s.from('evaluations').select('id,course_id,title,description,pass_score,is_required,courses(title)').eq('id',id).maybeSingle()
     if(ee||!e){setError('Évaluation introuvable ou inaccessible.');setLoading(false);return}
     const {data:q,error:qe}=await s.from('evaluation_questions').select('id,question_text,question_type,position,points,explanation,evaluation_options(id,option_text,position)').eq('evaluation_id',id).order('position')
@@ -30,8 +28,9 @@ export default function LearnerEvaluation(){
     if(questions.some(q=>!answers[q.id]||(Array.isArray(answers[q.id])&&!answers[q.id].length))){setError('Répondez à toutes les questions avant de valider.');return}
     setBusy(true);setError('')
     const s=createClient()
+    const enrollment=new URLSearchParams(window.location.search).get('inscription')
     const normalized=Object.fromEntries(Object.entries(answers).map(([questionId,value])=>[questionId,Array.isArray(value)?value:[value]]))
-    const {data,error:submitError}=await s.rpc('submit_evaluation',{p_evaluation_id:id,p_answers:normalized})
+    const {data,error:submitError}=await s.rpc('submit_evaluation',{p_evaluation_id:id,p_answers:normalized,...(enrollment?{p_enrollment:enrollment}:{})})
     if(submitError){setError(submitError.message);setBusy(false);return}
     const attempt=data?.[0]
     if(!attempt){setError('La correction de l’évaluation n’a pas pu être finalisée.');setBusy(false);return}
