@@ -20,3 +20,5 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 `database/schema.sql` est l'ancien schéma initial et ne reflète plus la base.
 
 `20261127001634_scorm_lecteur.sql` (modules SCORM) : appliquée en production le 27/11/2026. Tests : `tests/scorm.sql`. Retour arrière dans `rollback/`.
+
+`20261129180000_lot2_fondations.sql` (lot 2, étape 1 : périodes chez un employeur) : **non appliquée en production**. Tests : `tests/run.sh rattachements`. Retour arrière dans `rollback/`, refusé dès qu’une période est fermée.
