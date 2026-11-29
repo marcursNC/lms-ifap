@@ -1,5 +1,5 @@
 -- Fiches de formation : accroche, programme, validation et image de couverture.
--- Retour arrière : supabase/rollback/20261129070000_fiches_formation.sql
+-- Retour arrière : supabase/rollback/20261129042300_fiches_formation.sql
 
 alter table public.courses
   add column summary text,

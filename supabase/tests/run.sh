@@ -13,7 +13,7 @@ case $SUITE in
   scorm) NOUVELLE=20261127001634_scorm_lecteur.sql ;;
   reparations) NOUVELLE=20261129035720_reparation_fonctions.sql ;;
   evaluations) NOUVELLE=20261129035906_editeur_evaluations.sql ;;
-  fiches) NOUVELLE=20261129070000_fiches_formation.sql ;;
+  fiches) NOUVELLE=20261129042300_fiches_formation.sql ;;
   *) echo "suite inconnue : $SUITE" >&2; exit 2 ;;
 esac
 q(){ psql -q -v ON_ERROR_STOP=1 -d "$DB" "$@"; }

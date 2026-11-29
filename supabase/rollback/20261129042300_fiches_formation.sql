@@ -1,4 +1,4 @@
--- Annule 20261129070000_fiches_formation. Les textes saisis dans les trois colonnes sont perdus ;
+-- Annule 20261129042300_fiches_formation. Les textes saisis dans les trois colonnes sont perdus ;
 -- les images déjà déposées restent dans le stockage, sans plus être lisibles.
 drop policy course_covers_select on storage.objects;
 drop policy course_covers_insert on storage.objects;
