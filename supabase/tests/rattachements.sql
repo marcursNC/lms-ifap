@@ -116,6 +116,12 @@ insert into public.learners(id,organization_id,first_name,last_name) values (t.i
 insert into public.enrollments(deployment_id,learner_id,status) values (t.id('8',2),t.id('2',4),'enrolled');
 select t.chk('admin : supprime une fiche avec inscription, refus','a_admin',t.del(4),'refus');
 select t.chk('formateur : idem, refus','a_formateur',t.del(4),'refus');
+insert into public.learners(id,organization_id,first_name,last_name) values (t.id('2',5),t.id('1',2),'Test','Présence');
+insert into public.sessions(id,deployment_id,title) values (t.id('e',2),t.id('8',2),'Séance');
+insert into public.attendance(session_id,learner_id,present) values (t.id('e',2),t.id('2',5),true);
+select t.chk('admin : supprime une fiche avec une présence seule, refus','a_admin',t.del(5),'refus');
+select t.chk('formateur : idem, refus','a_formateur',t.del(5),'refus');
+select t.chk('plateforme : idem, refus','plateforme',t.del(5),'refus');
 
 -- 3. Table des agents
 select t.chk('agent : lit son identifiant','agent','select * from public.agents','1');
@@ -128,6 +134,22 @@ select t.chk('admin : ne supprime pas','a_admin','delete from public.agents','re
 -- 4. Avant le départ, rien ne change
 select t.chk('membre : lit les déploiements de son organisation','agent','select * from public.deployments','5');
 select t.chk('autre employeur : ne lit pas ces déploiements','b_admin',format('select * from public.deployments where target_organization_id=%L',t.id('1',2)),'0');
+
+-- une formation avec module SCORM, ressource à consulter et séance, suivie avant le départ
+create function t.v(k text) returns text language sql stable as $$ select coalesce(nullif(current_setting('t.'||k, true),''),'00000000-0000-0000-0000-000000000000') $$;
+insert into public.courses(id,owner_organization_id,title,visibility,status) values (t.id('3',6),t.id('1',1),'T formation 6','private','published');
+insert into public.course_modules(id,course_id,title,position,content_type) values (t.id('4',6),t.id('3',6),'Module',1,'text');
+select t.faire('ifap_admin',format('select set_config(%L, public.scorm_register_package(%L,%L,''Module'',''index.html'',null,1,1000)::text, true)','t.p',t.id('3',6),t.id('4',6)));
+select t.faire('ifap_admin',format('insert into storage.objects(bucket_id,name) values (''scorm-packages'',%L)',t.id('3',6)::text||'/'||t.v('p')||'/index.html'));
+select t.faire('ifap_admin',format('select set_config(%L, public.scorm_finalize_package(%L)::text, true)','t.r',t.v('p')));
+insert into public.course_resources(id,course_id,module_id,title,resource_type,external_url,position,is_required)
+ values (t.id('b',1),t.id('3',6),t.id('4',6),'Lien','link','https://exemple.test',2,true);
+select set_config('test.uid',t.uid('ifap_admin')::text,true);
+insert into public.deployments(id,course_id,target_organization_id,status,enrollment_mode) values (t.id('8',7),t.id('3',6),t.id('1',2),'available','manager');
+select set_config('test.uid','',true);
+insert into public.enrollments(id,deployment_id,learner_id,status) values (t.id('9',7),t.id('8',7),t.id('2',1),'enrolled');
+insert into public.sessions(id,deployment_id,title) values (t.id('e',1),t.id('8',7),'Séance');
+insert into public.session_enrollments(session_id,enrollment_id) values (t.id('e',1),t.id('9',7));
 
 -- 5. Départ de l'agente vers B (fait par le système : la fonction vient à l'étape 3)
 select t.chk('deux périodes ouvertes pour un compte, refus','systeme',format($s$insert into public.learners(organization_id,user_id,first_name,last_name) values (%L,%L,'Test','Agente')$s$,t.id('1',3),t.uid('agent')),'refus');
@@ -197,6 +219,39 @@ update public.learners set ended_on=started_on where id=t.id('2',12);
 insert into public.learners(id,organization_id,first_name,last_name) values (t.id('2',13),t.id('1',2),'Test','Retour');
 select t.chk('système relie un compte connu','systeme',t.upd(13,format('user_id=%L',t.uid('nouveau'))),'ok',true);
 select t.chk('la fiche rejoint l''agent existant','systeme',format('select distinct agent_id from public.learners where id in (%L,%L)',t.id('2',12),t.id('2',13)),'1');
+
+-- 10. Ce que l'agente partie doit encore pouvoir faire
+select t.chk('lit sa séance','agent',t.lire('sessions','id',t.id('e',1)),'1');
+select t.chk('A : note sa présence','a_admin',format('insert into public.attendance(session_id,learner_id,present,attendance_percent) values (%L,%L,true,100)',t.id('e',1),t.id('2',1)),'ok',true);
+select t.chk('lit sa présence','agent',t.lire('attendance','session_id',t.id('e',1)),'1');
+select t.chk('trace la ressource consultée','agent',format($s$insert into public.learning_activity_log(enrollment_id,resource_id,module_id,activity_type) values (%L,%L,%L,'resource_completed')$s$,t.id('9',7),t.id('b',1),t.id('4',6)),'ok',true);
+select t.chk('ouvre le module SCORM','agent',format('select public.scorm_open(%L,%L)',t.v('r'),t.id('9',7)),'ok',true);
+select t.chk('enregistre le module SCORM','agent',format($s$select public.scorm_save(%L,%L,%L,'{"lesson_status":"completed"}'::jsonb)$s$,t.id('9',7),t.v('p'),t.id('d',1)),'ok',true);
+select t.chk('tout est fait : attend la validation IFAP','systeme',format($s$select 1 from public.enrollments where id=%L and status='awaiting_validation'$s$,t.id('9',7)),'1');
+select t.chk('IFAP valide après le départ','ifap_admin',format('select public.validate_enrollment(%L)',t.id('9',7)),'ok',true);
+select t.chk('obtient la seconde attestation','agent','select 1 from public.attestations','2');
+select t.chk('B : ne voit rien de cette formation','b_admin',t.lire('sessions','id',t.id('e',1)),'0');
+
+-- 11. L'étape 3 crée une période pour un agent existant
+create function t.periode(n int, ag int, u text default null, org int default 1) returns text language sql stable as $$
+ select format('insert into public.learners(id,organization_id,first_name,last_name,agent_id,user_id) select %L,%L,''Test'',''Période'',agent_id,%L from public.learners where id=%L',
+   t.id('2',n),t.id('1',org),t.uid(u),t.id('2',ag)) $$;
+create function t.porte(n int, u text) returns text language sql stable as $$
+ select format('select 1 from public.learners l join public.agents a on a.id=l.agent_id where l.id=%L and l.user_id is not distinct from %L and a.user_id is not distinct from %L',t.id('2',n),t.uid(u),t.uid(u)) $$;
+update public.learners set ended_on=started_on where id=t.id('2',13);
+select t.chk('période sans compte indiqué : acceptée','systeme',t.periode(14,13),'ok',true);
+select t.chk('elle reprend le compte de l''agent','systeme',t.porte(14,'nouveau'),'1');
+update public.learners set ended_on=started_on where id=t.id('2',14);
+select t.chk('compte différent de celui de l''agent, refus','systeme',t.periode(15,13,'ifap_admin'),'refus');
+select t.chk('compte d''un autre agent, refus','systeme',t.periode(15,13,'collegue'),'refus');
+insert into public.learners(id,organization_id,first_name,last_name) values (t.id('2',16),t.id('1',1),'Test','Futur');
+update public.learners set ended_on=started_on where id=t.id('2',16);
+select t.chk('agent sans compte : nouvelle période reliée','systeme',t.periode(17,16,'b_admin'),'ok',true);
+select t.chk('l''agent reçoit le compte','systeme',t.porte(17,'b_admin'),'1');
+update public.learners set ended_on=started_on where id=t.id('2',17);
+select t.chk('compte d''un agent sans période ouverte, refus','systeme',t.periode(18,13,'b_admin'),'refus');
+select t.chk('délier une ancienne période','systeme',t.upd(12,'user_id=null'),'ok',true);
+select t.chk('l''agent garde son compte','systeme',format('select 1 from public.agents where user_id=%L',t.uid('nouveau')),'1');
 
 \o
 select n, case when ok then 'OK ' else 'ECHEC' end as r, nom, left(detail,90) detail from t.res where not ok order by n;

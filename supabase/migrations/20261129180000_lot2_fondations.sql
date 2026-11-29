@@ -90,31 +90,51 @@ end $$;
 -- Crée ou retrouve l'agent d'une fiche, et garde compte et agent cohérents.
 create function app_private.attach_agent()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare v_agent uuid; v_user uuid;
+declare v_agent uuid; v_user uuid; named boolean;
 begin
-  if tg_op = 'INSERT' and new.agent_id is null then
-    if new.user_id is not null then
-      select id into new.agent_id from public.agents where user_id = new.user_id;
-    end if;
-    if new.agent_id is null then
-      insert into public.agents (user_id) values (new.user_id) returning id into new.agent_id;
-    end if;
+  -- l'appelant (le système seulement) a-t-il désigné lui-même l'agent ?
+  if tg_op = 'INSERT' then
+    named := new.agent_id is not null;
+  else
+    named := new.agent_id is distinct from old.agent_id;
+    if not named and new.user_id is not distinct from old.user_id then return new; end if;
+  end if;
+
+  -- compte retiré d'une fiche : l'agent ne le perd que si aucune autre période ne le porte
+  if tg_op = 'UPDATE' and not named and new.user_id is null then
+    update public.agents a set user_id = null
+    where a.id = new.agent_id
+      and not exists (select 1 from public.learners l
+                      where l.agent_id = a.id and l.id <> new.id and l.user_id is not null);
     return new;
   end if;
 
-  -- compte relié à un agent déjà connu : la fiche le rejoint
-  if new.user_id is not null then
-    select id into v_agent from public.agents where user_id = new.user_id;
+  select id into v_agent from public.agents where user_id = new.user_id;
+
+  if not named then
+    -- compte déjà connu : la fiche rejoint son agent
     if v_agent is not null then
       new.agent_id := v_agent;
+      return new;
+    end if;
+    if tg_op = 'INSERT' then
+      insert into public.agents (user_id) values (new.user_id) returning id into new.agent_id;
       return new;
     end if;
   end if;
 
   select user_id into v_user from public.agents where id = new.agent_id for update;
-  if v_user is not distinct from new.user_id then return new; end if;
-  if exists (select 1 from public.learners l
-             where l.agent_id = new.agent_id and l.id <> new.id and l.user_id is not null) then
+  if new.user_id is null then
+    new.user_id := v_user;  -- la période reprend le compte de l'agent
+    return new;
+  end if;
+  if v_agent is not null and v_agent <> new.agent_id then
+    raise exception 'Ce compte appartient à un autre agent';
+  end if;
+  if v_user = new.user_id then return new; end if;
+  if (named and v_user is not null)
+     or exists (select 1 from public.learners l
+                where l.agent_id = new.agent_id and l.id <> new.id and l.user_id is not null) then
     raise exception 'Cet agent est déjà relié à un autre compte';
   end if;
   update public.agents set user_id = new.user_id where id = new.agent_id;
