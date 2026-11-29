@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { safeNextPath } from '../../../lib/server-security.mjs'
 
 export async function GET(request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
-  const next = requestUrl.searchParams.get('next') || '/'
-  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/'
+  const safeNext = safeNextPath(requestUrl.searchParams.get('next') || '/', requestUrl.origin)
 
   if (!code) {
     return NextResponse.redirect(new URL('/login?error=missing_auth_code', requestUrl.origin))

@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { createServerClient } from '@supabase/ssr'
+import { ROSTER_SELECT, canSyncAttendance, matchRoster, rosterFromRows, teamsAttendance } from '../../../../../lib/attendance-rules.mjs'
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -36,13 +38,15 @@ async function graphToken() {
 export async function POST(req, { params }) {
   const { id } = await params
   let admin
+  let authorized = false
   try {
     const auth = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { cookies: { getAll: () => req.cookies.getAll(), setAll: () => {} } })
     const { data: { user } } = await auth.auth.getUser()
     if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
     admin = getAdminClient()
-    const { data: membership } = await admin.from('organization_members').select('role,organization_id').eq('user_id',user.id).in('role',['platform_admin','org_admin','trainer']).maybeSingle()
-    if (!membership) return Response.json({ error: 'forbidden' }, { status: 403 })
+    const { data: memberships, error: membershipError } = await admin.from('organization_members').select('role,organization_id').eq('user_id', user.id)
+    if (membershipError) throw membershipError
+    if (!memberships?.some((m) => ['platform_admin', 'org_admin', 'trainer'].includes(m.role))) return Response.json({ error: 'forbidden' }, { status: 403 })
 
     const { data: session, error } = await admin
       .from('sessions')
@@ -51,7 +55,8 @@ export async function POST(req, { params }) {
       .single()
 
     if (error || !session) return Response.json({ error: 'session_not_found' }, { status: 404 })
-    if (membership.role !== 'platform_admin' && membership.organization_id !== session.deployments?.target_organization_id) return Response.json({ error: 'forbidden' }, { status: 403 })
+    if (!canSyncAttendance(memberships, session.deployments?.target_organization_id)) return Response.json({ error: 'forbidden' }, { status: 403 })
+    authorized = true
 
     if (
       session.external_provider !== 'microsoft_teams' ||
@@ -84,41 +89,19 @@ export async function POST(req, { params }) {
     }
 
     const records = report.attendanceRecords || []
+    const { data: rosterRows, error: rosterError } = await admin.from('session_enrollments').select(ROSTER_SELECT).eq('session_id', id)
+    if (rosterError) throw rosterError
+    const roster = rosterFromRows(rosterRows)
     let matched = 0
 
     for (const record of records) {
-      const email = (record.emailAddress || '').trim().toLowerCase()
-      if (!email) continue
+      const learnerId = matchRoster(roster, { email: record.emailAddress })
+      if (!learnerId) continue
 
-      const { data: learner } = await admin
-        .from('learners')
-        .select('id,email')
-        .eq('is_active', true)
-        .ilike('email', email)
-        .maybeSingle()
-
-      if (!learner) continue
-
-      const intervals = record.attendanceIntervals || []
-      const seconds = intervals.reduce((sum, interval) => {
-        const a = new Date(interval.joinDateTime).getTime()
-        const b = new Date(interval.leaveDateTime || interval.joinDateTime).getTime()
-        return sum + (Number.isFinite(a) && Number.isFinite(b)
-          ? Math.max(0, Math.floor((b - a) / 1000))
-          : 0)
-      }, 0)
-
-      const sessionSeconds = Math.max(
-        1,
-        Math.floor((new Date(session.end_at).getTime() - new Date(session.start_at).getTime()) / 1000)
-      )
-      const percent = Math.min(100, Math.round(seconds / sessionSeconds * 10000) / 100)
-      const firstJoin = intervals.map(i => i.joinDateTime).filter(Boolean).sort()[0] || null
-      const lastLeave = intervals.map(i => i.leaveDateTime).filter(Boolean).sort().slice(-1)[0] || null
-
-      await admin.from('attendance').upsert({
+      const { seconds, percent, firstJoin, lastLeave } = teamsAttendance(record, session)
+      const { error: attendanceError } = await admin.from('attendance').upsert({
         session_id: id,
-        learner_id: learner.id,
+        learner_id: learnerId,
         present: percent > 0,
         checked_at: new Date().toISOString(),
         joined_at: firstJoin,
@@ -129,6 +112,7 @@ export async function POST(req, { params }) {
         external_participant_id: record.identity?.user?.id || null,
         participation_data: record
       }, { onConflict: 'session_id,learner_id' })
+      if (attendanceError) throw attendanceError
 
       matched++
     }
@@ -143,7 +127,7 @@ export async function POST(req, { params }) {
     return Response.json({ ok: true, reports: 1, records: records.length, matched })
   } catch (e) {
     console.error(e)
-    if (admin) {
+    if (admin && authorized) {
       await admin.from('sessions').update({ attendance_sync_status: 'error' }).eq('id', id)
     }
     return Response.json({ error: 'teams_sync_failed', message: e.message }, { status: 500 })

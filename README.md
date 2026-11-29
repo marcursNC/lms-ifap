@@ -48,3 +48,15 @@ Second service Cloudflare, distinct du LMS : il sert les fichiers des modules SC
 - Adresses autorisées : `SUPABASE_URL` et `LMS_ORIGIN` dans `player/wrangler.jsonc`.
 - Le LMS lit `NEXT_PUBLIC_PLAYER_URL` à la construction ; sans valeur, il utilise l'adresse `workers.dev` du lecteur.
 - L'import est réservé aux formations de l'IFAP tant que le LMS n'a pas son propre nom de domaine.
+
+## Routes serveur
+
+Un secret absent ferme la route correspondante.
+
+| Route | Secret requis |
+|---|---|
+| `/api/reports/weekly` | `CRON_SECRET` (en-tête `Authorization: Bearer …`) |
+| `/api/events` | `N8N_WEBHOOK_SECRET` (en-tête `x-lms-signature`) |
+| `/api/webhooks/virtual-classroom` | `VIRTUAL_CLASSROOM_WEBHOOK_SECRET` (en-tête `x-lms-signature`) |
+
+La présence Teams n'est rapprochée que des inscrits de la session.

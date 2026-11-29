@@ -1,5 +1,7 @@
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import { ROSTER_SELECT, matchRoster, rosterFromRows } from '../../../../lib/attendance-rules.mjs'
+import { signatureValid } from '../../../../lib/server-security.mjs'
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -8,15 +10,6 @@ function getAdminClient() {
     throw new Error('Configuration Supabase serveur manquante: NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont requis.')
   }
   return createClient(url, key, { auth: { persistSession: false } })
-}
-
-function validSignature(raw, signature) {
-  const secret = process.env.VIRTUAL_CLASSROOM_WEBHOOK_SECRET
-  if (!secret || !signature) return false
-  const expected = crypto.createHmac('sha256', secret).update(raw).digest('hex')
-  const a = Buffer.from(expected)
-  const b = Buffer.from(signature)
-  return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
 
 function normalizeEvent(body) {
@@ -40,7 +33,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   const raw = await req.text()
-  if (!validSignature(raw, req.headers.get('x-lms-signature'))) {
+  if (!signatureValid(raw, req.headers.get('x-lms-signature'), process.env.VIRTUAL_CLASSROOM_WEBHOOK_SECRET)) {
     return Response.json({ error: 'invalid_signature' }, { status: 401 })
   }
 
@@ -62,6 +55,8 @@ export async function POST(req) {
 
     if (!recorded) return Response.json({ ok: true, duplicate: true })
 
+    if (!event.external_session_id) return Response.json({ ok: true, recorded: true, matched: false })
+
     const { data: session } = await supabase
       .from('sessions')
       .select('id, external_event_id, start_at, end_at')
@@ -74,19 +69,16 @@ export async function POST(req) {
     const externalId = participant.id || participant.externalParticipantId || null
     const email = (participant.email || participant.userPrincipalName || '').toLowerCase().trim()
 
-    let learnerQuery = supabase.from('learners').select('id,email').eq('is_active', true)
-    if (email) learnerQuery = learnerQuery.ilike('email', email)
-    else if (externalId) learnerQuery = learnerQuery.eq('external_reference', externalId)
-    else return Response.json({ ok: true, recorded: true, matched: true, participantMatched: false })
-
-    const { data: learner } = await learnerQuery.maybeSingle()
-    if (!learner) return Response.json({ ok: true, recorded: true, matched: true, participantMatched: false })
+    const { data: rosterRows, error: rosterError } = await supabase.from('session_enrollments').select(ROSTER_SELECT).eq('session_id', session.id)
+    if (rosterError) throw rosterError
+    const learnerId = matchRoster(rosterFromRows(rosterRows), { email, externalId })
+    if (!learnerId) return Response.json({ ok: true, recorded: true, matched: true, participantMatched: false })
 
     const { data: existing } = await supabase
       .from('attendance')
       .select('*')
       .eq('session_id', session.id)
-      .eq('learner_id', learner.id)
+      .eq('learner_id', learnerId)
       .maybeSingle()
 
     const eventType = event.event_type.toLowerCase()
@@ -94,7 +86,7 @@ export async function POST(req) {
     const left = eventType.includes('leave') || eventType.includes('disconnected')
     const patch = {
       session_id: session.id,
-      learner_id: learner.id,
+      learner_id: learnerId,
       present: true,
       checked_at: new Date().toISOString(),
       source: event.provider,
