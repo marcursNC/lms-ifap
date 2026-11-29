@@ -23,4 +23,4 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 
 `20261129181619_lot2_fondations.sql` (lot 2, étape 1 : périodes chez un employeur) : appliquée en production le 30/11/2026. Tests : `tests/run.sh rattachements`. Retour arrière dans `rollback/`, refusé dès qu’une période est fermée.
 
-`20261129190000_lot2_espace_agent.sql` (lot 2, étape 2 : « Mes employeurs » et évaluation rattachée à l’inscription) : pas encore appliquée en production. À appliquer avant de publier l’application ; l’application en ligne continue de fonctionner avec elle. Tests : `tests/run.sh espace_agent`. Retour arrière dans `rollback/`, après retour à la version précédente de l’application.
+`20261129185211_lot2_espace_agent.sql` (lot 2, étape 2 : « Mes employeurs » et évaluation rattachée à l’inscription) : appliquée en production le 30/11/2026. Tests : `tests/run.sh espace_agent`. Retour arrière dans `rollback/`, après retour à la version précédente de l’application.
