@@ -1,7 +1,7 @@
 -- Éditeur d'évaluations : les gestionnaires d'une formation créent et modifient ses évaluations.
 -- Les écritures passent uniquement par ces fonctions. Dès qu'un agent a répondu, les questions
 -- et le seuil sont figés.
--- Retour arrière : supabase/rollback/20261129060000_editeur_evaluations.sql
+-- Retour arrière : supabase/rollback/20261129035906_editeur_evaluations.sql
 
 create function public.get_course_evaluations(p_course uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$

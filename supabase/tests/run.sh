@@ -11,8 +11,8 @@ case $SUITE in
   achevement) NOUVELLE=20261126194226_achevement_attestations.sql ;;
   contenu) NOUVELLE=20261126231243_editeur_contenu.sql ;;
   scorm) NOUVELLE=20261127001634_scorm_lecteur.sql ;;
-  reparations) NOUVELLE=20261129040000_reparation_fonctions.sql ;;
-  evaluations) NOUVELLE=20261129060000_editeur_evaluations.sql ;;
+  reparations) NOUVELLE=20261129035720_reparation_fonctions.sql ;;
+  evaluations) NOUVELLE=20261129035906_editeur_evaluations.sql ;;
   *) echo "suite inconnue : $SUITE" >&2; exit 2 ;;
 esac
 q(){ psql -q -v ON_ERROR_STOP=1 -d "$DB" "$@"; }
