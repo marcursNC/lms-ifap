@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addModule, addLink, addPdf, removeItem, saveOrder, updateItem } from '../lib/content-actions.mjs'
+import { addModule, addLink, addPdf, removeItem, saveOrder, updateItem, saveCover, removeCover } from '../lib/content-actions.mjs'
 import { NOT_ALLOWED } from '../lib/deployment-rules.mjs'
 
 // Faux client : note les appels et répond ce qu'on lui demande.
@@ -103,4 +103,35 @@ test('retrait d’un module SCORM supprimé : ses fichiers partent aussi', async
     await removeItem(fake({ rpc: { data } }), 'resource', { id: 'r', course_id: 'c', resource_type: type }, async () => cleaned.push(1))
     assert.equal(cleaned.length, 0)
   }
+})
+
+const png = { type: 'image/png', size: 10 }
+test('image : envoi, rattachement, ancienne supprimée', async () => {
+  const s = fake()
+  assert.deepEqual(await saveCover(s, 'c', png, 'u1', 'c/old.jpg'), { error: null })
+  assert.deepEqual(s.calls.map(c => c[0]), ['upload', 'update', 'remove'])
+  assert.deepEqual(s.calls[0].slice(1, 3), ['course-covers', 'c/u1.png'])
+  assert.deepEqual(s.calls[1][2], { thumbnail_path: 'c/u1.png' })
+  assert.deepEqual(s.calls[2][2], ['c/old.jpg'])
+})
+test('image refusée : aucun appel', async () => {
+  const s = fake()
+  assert.match((await saveCover(s, 'c', { type: 'image/gif', size: 1 }, 'u1')).error, /JPEG/)
+  assert.deepEqual(s.calls, [])
+})
+test('image : rattachement refusé, le fichier envoyé est retiré et l’ancienne gardée', async () => {
+  const s = fake({ write: { data: [] } })
+  assert.equal((await saveCover(s, 'c', png, 'u1', 'c/old.jpg')).error, NOT_ALLOWED)
+  assert.deepEqual(s.calls.at(-1), ['remove', 'course-covers', ['c/u1.png']])
+})
+test('image : envoi en échec, fiche inchangée', async () => {
+  const s = fake({ upload: { error: { message: 'x' } } })
+  assert.match((await saveCover(s, 'c', png, 'u1')).error, /échoué/)
+  assert.deepEqual(s.calls.map(c => c[0]), ['upload'])
+})
+test('retrait de l’image', async () => {
+  const s = fake()
+  assert.deepEqual(await removeCover(s, 'c', 'c/old.jpg'), { error: null })
+  assert.deepEqual(s.calls[0][2], { thumbnail_path: null })
+  assert.deepEqual(s.calls[1], ['remove', 'course-covers', ['c/old.jpg']])
 })

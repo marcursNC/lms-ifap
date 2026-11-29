@@ -11,6 +11,7 @@ import {
 } from '../../../lib/deployment-rules.mjs'
 import { isCourseOwnerAdmin } from '../../../lib/enrollment-rules.mjs'
 import { publishError } from '../../../lib/content-rules.mjs'
+import { formatDuration, missingForCatalog } from '../../../lib/course-sheet.mjs'
 
 // Actions proposées selon le statut : [statut visé, bouton, confirmation]
 const ACTIONS = {
@@ -41,7 +42,7 @@ export default function Course() {
     const { data: { user } } = await s.auth.getUser()
     if (!user) { location.href = '/login'; return }
     const [c, m, d, me, cl, rs] = await Promise.all([
-      s.from('courses').select('id,title,description,objectives,target_audience,duration_minutes,modality,prerequisites,visibility,status,owner_organization_id,organizations(name,kind)').eq('id', id).maybeSingle(),
+      s.from('courses').select('id,title,summary,description,objectives,target_audience,duration_minutes,modality,prerequisites,thumbnail_path,visibility,status,owner_organization_id,organizations(name,kind)').eq('id', id).maybeSingle(),
       s.from('course_modules').select('id,title,description,position,is_required').eq('course_id', id).is('retired_at', null).order('position'),
       s.from('deployments').select('id,status,enrollment_mode,published_at,available_from,available_until,capacity,target_organization_id,initiated_by_organization_id,organizations:target_organization_id(name)').eq('course_id', id).order('published_at'),
       s.from('organization_members').select('organization_id,role,organizations(name,kind)').eq('user_id', user.id),
@@ -83,7 +84,8 @@ export default function Course() {
   }
 
   function guardedPublish(values, success) {
-    const invalid = publishError(course, resources)
+    const missing = values.visibility === 'ifap_catalog' ? missingForCatalog(course) : []
+    const invalid = missing.length ? `Complétez la fiche avant la mise au catalogue. Il manque : ${missing.join(', ')}.` : publishError(course, resources)
     if (invalid) { setMessage(''); setError(invalid); return }
     return run(s => s.from('courses').update(values).eq('id', id).select('id'), success)
   }
@@ -142,9 +144,10 @@ export default function Course() {
         <>
           <div className="hero">
             <div className="badge">{course.visibility === 'ifap_catalog' ? 'Catalogue IFAP' : 'Formation privée'}</div>
-            <p>{course.description || 'Aucune description.'}</p>
+            <p>{course.summary || course.description || 'Aucune description.'}</p>
+            {editable && missingForCatalog(course).length > 0 && <p className="muted small">Fiche incomplète : il manque {missingForCatalog(course).join(', ')}. <Link href={`/courses/${id}/contenu`}>Compléter la fiche</Link></p>}
             <div className="grid" style={{ marginTop: 16 }}>
-              <K label="Durée" value={course.duration_minutes ? `${course.duration_minutes} min` : '—'} />
+              <K label="Durée" value={formatDuration(course.duration_minutes) || '—'} />
               <K label="Modalité" value={course.modality || '—'} />
               <K label="Public" value={course.target_audience || '—'} />
               <K label="Déploiements" value={deployments.length} />

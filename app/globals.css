@@ -93,3 +93,22 @@ a.resource-complete{display:inline-flex;align-items:center;text-decoration:none}
 .verify-page{min-height:100vh;display:grid;place-items:center;padding:18px}.verify-card{width:100%;max-width:560px}.verify-title{font-size:26px;margin:6px 0 16px}.verify-valid{color:#067647}.verify-revoked{color:#b42318}.verify-list{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:0}.verify-list dt{color:#6b7788}.verify-list dd{margin:0;font-weight:700;overflow-wrap:anywhere}@media(max-width:500px){.verify-list{grid-template-columns:1fr;gap:2px}.verify-list dd{margin-bottom:10px}}
 .learner-course-grid{margin-bottom:18px}
 .evaluation-form,.evaluation-form>.card{display:grid;gap:12px}.evaluation-form>.card{margin:0}.evaluation-form fieldset{min-width:0}.evaluation-form legend{font-weight:800;float:left;width:100%}.evaluation-form legend+*{clear:both}.editor-form .evaluation-meta{display:grid;grid-template-columns:2fr 1fr;gap:12px}.evaluation-answer{display:flex;align-items:center;gap:10px}.editor-form .evaluation-answer input[type=radio],.editor-form .evaluation-answer input[type=checkbox],.editor-form label.check input{width:22px;height:22px;flex:none}.editor-form label.check{display:flex;align-items:center;gap:10px}.evaluation-item{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+
+/* Fiches de formation */
+.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.catalog-art,.course-art,.recommendation-art{position:relative;overflow:hidden}
+.catalog-art>b,.catalog-art>i,.course-art>i,.recommendation-art>b{z-index:1}
+.detail-cover{position:relative;flex:0 0 min(360px,40%);aspect-ratio:2/1;border-radius:16px;overflow:hidden}
+.detail-copy{white-space:pre-line}
+.detail-list{display:grid;gap:9px;padding-left:20px;line-height:1.5}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:20px;align-items:start}
+.sheet-preview{position:sticky;top:16px;display:grid;gap:10px}
+.sheet-block{border:1px solid #e1e7ed;border-radius:10px;padding:14px;display:grid;gap:12px;min-width:0}
+.sheet-block legend{font-weight:800;padding:0 6px}
+.sheet-block p{margin:5px 0 0}
+.sheet-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sheet-status{margin:0;padding:10px 12px;border-radius:8px;background:#fff4e0;color:#6b4500}
+.sheet-status.ready{background:#e8f6ec;color:#17633a}
+.editor-form .sheet-small{justify-self:start}
+@media(max-width:1200px){.sheet{grid-template-columns:1fr}.sheet-preview{position:static}}
+@media(max-width:800px){.detail-cover{display:none}}

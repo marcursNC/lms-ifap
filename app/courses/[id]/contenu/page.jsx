@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Shell from '../../../../components/Shell'
 import ContentTree from '../../../../components/editor/ContentTree'
-import CourseOptions from '../../../../components/editor/CourseOptions'
+import CourseSheet from '../../../../components/editor/CourseSheet'
 import { ModulePanel, NewResource, ResourcePanel } from '../../../../components/editor/ResourcePanel'
 import { cleanOrphanPackages, discardPackage, importPackage } from '../../../../lib/scorm-import.mjs'
 import { createClient } from '../../../../lib/supabase-browser'
 import { canEditCourse, frenchError, NOT_ALLOWED } from '../../../../lib/deployment-rules.mjs'
 import { orderedTree, publishError } from '../../../../lib/content-rules.mjs'
-import { addLink, addModule, addPdf, removeItem, saveOrder, updateItem } from '../../../../lib/content-actions.mjs'
+import { SHEET_COLUMNS } from '../../../../lib/course-sheet.mjs'
+import { addLink, addModule, addPdf, removeCover, removeItem, saveCover, saveOrder, updateItem } from '../../../../lib/content-actions.mjs'
 
 const nextPosition = items => items.reduce((max, x) => Math.max(max, x.position || 0), 0) + 1
 
@@ -37,7 +38,7 @@ export default function CourseEditor() {
     const { data: { user } } = await s.auth.getUser()
     if (!user) { location.href = '/login'; return }
     const [c, m, r, me, up, ifap] = await Promise.all([
-      s.from('courses').select('id,title,description,objectives,target_audience,duration_minutes,modality,prerequisites,status,visibility,owner_organization_id').eq('id', id).maybeSingle(),
+      s.from('courses').select(`id,status,visibility,owner_organization_id,${SHEET_COLUMNS}`).eq('id', id).maybeSingle(),
       s.from('course_modules').select('id,title,description,position,is_required,retired_at').eq('course_id', id).order('position'),
       s.from('course_resources').select('id,module_id,title,resource_type,storage_path,external_url,is_required,position,retired_at').eq('course_id', id).order('position'),
       s.from('organization_members').select('organization_id,role').eq('user_id', user.id),
@@ -120,7 +121,7 @@ export default function CourseEditor() {
         </div>
         <div className="actions">
           <Link className="btn secondary" href={`/courses/${id}`}>← Retour à la fiche</Link>
-          {allowed && <button type="button" className="btn secondary" onClick={() => select({ type: 'options' })}>Options</button>}
+          {allowed && <button type="button" className="btn secondary" onClick={() => select({ type: 'options' })}>Fiche</button>}
           {allowed && course.status === 'draft' && <button type="button" className="btn" disabled={busy} onClick={publish}>Publier</button>}
         </div>
       </div>
@@ -164,8 +165,10 @@ export default function CourseEditor() {
                   onSave={values => save('course_resources', resource.id, values)} onRemove={() => remove('resource', resource)} />
               : selected.type === 'module' && module ? <ModulePanel key={module.id} module={module} busy={busy}
                   onSave={values => save('course_modules', module.id, values)} onRemove={() => remove('module', module)} />
-              : <CourseOptions key={course.id} course={course} busy={busy} onError={setError}
-                  onSave={values => run(s => updateItem(s, 'courses', id, values), 'Options enregistrées.')} />}
+              : <CourseSheet key={course.id} course={course} busy={busy} onError={setError}
+                  onSave={values => run(s => updateItem(s, 'courses', id, values), 'Fiche enregistrée.')}
+                  onCover={file => run(s => saveCover(s, id, file, crypto.randomUUID(), course.thumbnail_path), 'Image enregistrée.')}
+                  onRemoveCover={() => run(s => removeCover(s, id, course.thumbnail_path), 'Image retirée.')} />}
           </section>
         </div>
       )}

@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import Shell from '../../components/Shell'
+import { CoverImage, useCoverUrls } from '../../components/CourseCover'
+import { formatDuration } from '../../lib/course-sheet.mjs'
 import { createClient } from '../../lib/supabase-browser'
 import { ENROLLMENT_LABELS, isCompleted } from '../../lib/enrollment-rules.mjs'
 import { learnerOverview } from '../../lib/learner-rules.mjs'
@@ -35,11 +37,11 @@ export default function LearnerHome() {
       setLearner(l)
 
       const { data: e, error: ee } = await s.from('enrollments')
-        .select('id,status,progress,started_at,completed_at,deployment_id,deployments(id,course_id,status,available_from,available_until,courses(id,title,description,duration_minutes,modality,thumbnail_path))')
+        .select('id,status,progress,started_at,completed_at,deployment_id,deployments(id,course_id,status,available_from,available_until,courses(id,title,summary,description,duration_minutes,modality,thumbnail_path))')
         .eq('learner_id', l.id).order('started_at', { ascending: false })
 
       const { data: cat, error: ce } = await s.from('courses')
-        .select('id,title,description,category,level,tags,featured,duration_minutes,modality')
+        .select('id,title,summary,description,category,level,tags,featured,duration_minutes,modality,thumbnail_path')
         .eq('visibility', 'ifap_catalog').eq('status', 'published')
         .order('featured', { ascending: false }).order('updated_at', { ascending: false })
 
@@ -84,6 +86,8 @@ export default function LearnerHome() {
     const enrolled = new Set(rows.map(r => r.deployments?.course_id).filter(Boolean))
     return catalog.filter(c => !enrolled.has(c.id)).slice(0, 3)
   }, [catalog, rows])
+
+  const images = useCoverUrls([...mine.map(r => r.deployments?.courses?.thumbnail_path), ...recommendations.map(r => r.thumbnail_path)])
 
   if (loading) return <Shell active="learner"><div className="card">Chargement de votre espace…</div></Shell>
 
@@ -130,11 +134,11 @@ export default function LearnerHome() {
           const p = Math.round(Number(r.progress || 0))
           return (
             <Link className="modern-course" href={`/learner/courses/${r.deployment_id}`} key={r.id}>
-              <div className="course-art"><span>{courseInitial(c?.title)}</span><i>{isCompleted(r) ? '✓' : '▶'}</i></div>
+              <div className="course-art">{images[c?.thumbnail_path] ? <CoverImage url={images[c.thumbnail_path]} /> : <span>{courseInitial(c?.title)}</span>}<i>{isCompleted(r) ? '✓' : '▶'}</i></div>
               <div className="modern-course-body">
-                <div className="course-meta">{c?.modality || 'FORMATION'}{c?.duration_minutes ? ' · ' + Math.round(c.duration_minutes / 60 * 10) / 10 + ' h' : ''}</div>
+                <div className="course-meta">{c?.modality || 'FORMATION'}{c?.duration_minutes ? ' · ' + formatDuration(c.duration_minutes) : ''}</div>
                 <h3>{c?.title || 'Formation'}</h3>
-                <p>{c?.description || 'Développez vos compétences.'}</p>
+                <p>{c?.summary || c?.description || 'Développez vos compétences.'}</p>
                 <div className="progress-line"><span style={{ width: Math.min(100, p) + '%' }} /></div>
                 <div className="course-footer"><span>{['completed', 'awaiting_validation', 'pending'].includes(r.status) ? ENROLLMENT_LABELS[r.status] : 'Progression'}</span><b>{p}%</b></div>
               </div>
@@ -153,8 +157,8 @@ export default function LearnerHome() {
           <div className="recommendation-grid">
             {recommendations.map((r, i) => (
               <Link href={`/learner/catalog/${r.id}`} className="recommendation-card" key={r.id}>
-                <div className={`recommendation-art rec-${i}`}><span>{courseInitial(r.title)}</span><b>{r.featured ? 'À la une' : 'Suggestion'}</b></div>
-                <div><div className="course-meta">{r.category || 'FORMATION'}{r.level ? ' · ' + r.level : ''}</div><h3>{r.title}</h3><p>{r.description || 'Une compétence à développer.'}</p><div className="recommendation-cta">Découvrir →</div></div>
+                <div className={`recommendation-art rec-${i}`}>{images[r.thumbnail_path] ? <CoverImage url={images[r.thumbnail_path]} /> : <span>{courseInitial(r.title)}</span>}<b>{r.featured ? 'À la une' : 'Suggestion'}</b></div>
+                <div><div className="course-meta">{r.category || 'FORMATION'}{r.level ? ' · ' + r.level : ''}</div><h3>{r.title}</h3><p>{r.summary || r.description || 'Une compétence à développer.'}</p><div className="recommendation-cta">Découvrir →</div></div>
               </Link>
             ))}
           </div>

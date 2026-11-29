@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Shell from '../../../../components/Shell'
 import { createClient } from '../../../../lib/supabase-browser'
+import { initials } from '../../../../components/CourseCard'
+import { CoverImage, useCoverUrls } from '../../../../components/CourseCover'
+import { bulletLines, formatDuration } from '../../../../lib/course-sheet.mjs'
 
 export default function CatalogDetail() {
   const { id } = useParams()
@@ -17,6 +20,7 @@ export default function CatalogDetail() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
+  const image = useCoverUrls([course?.thumbnail_path])[course?.thumbnail_path]
 
   useEffect(() => {
     if (!id) return
@@ -33,7 +37,7 @@ export default function CatalogDetail() {
       setLearner(l)
 
       const { data: c, error: ce } = await s.from('courses')
-        .select('id,title,description,objectives,target_audience,duration_minutes,modality,prerequisites,category,level,tags,organizations(name)')
+        .select('id,title,summary,description,objectives,programme,validation_info,thumbnail_path,target_audience,duration_minutes,modality,prerequisites,category,level,tags,organizations(name)')
         .eq('id', id).maybeSingle()
 
       if (ce || !c) {
@@ -88,6 +92,9 @@ export default function CatalogDetail() {
     setBusy(false)
   }
 
+  const objectives = bulletLines(course?.objectives)
+  const programme = bulletLines(course?.programme)
+
   if (loading) return <Shell active="catalog"><div className="card">Chargement de la formation…</div></Shell>
 
   return (
@@ -101,36 +108,60 @@ export default function CatalogDetail() {
             <div>
               <div className="eyebrow">{course.category || 'FORMATION IFAP'}{course.level ? ' · ' + course.level : ''}</div>
               <h1>{course.title}</h1>
-              <p>{course.description || 'Une formation pour développer des compétences directement mobilisables.'}</p>
+              <p>{course.summary || course.description || 'Une formation pour développer des compétences directement mobilisables.'}</p>
               <div className="detail-meta">
-                <span>◷ {course.duration_minutes ? Math.round(course.duration_minutes / 60 * 10) / 10 + ' h' : 'Durée variable'}</span>
+                <span>◷ {formatDuration(course.duration_minutes) || 'Durée variable'}</span>
                 <span>◆ {course.modality || 'À distance'}</span>
                 {course.target_audience && <span>♙ {course.target_audience}</span>}
               </div>
             </div>
-            <div className="detail-mark">{course.title.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase()}</div>
+            {image ? <div className="detail-cover"><CoverImage url={image} /></div> : <div className="detail-mark">{initials(course.title)}</div>}
           </div>
 
           {done && <div className="success">✓ {done}</div>}
 
           <div className="detail-layout">
             <main>
+              {course.summary && course.description && (
+                <section className="card">
+                  <span className="eyebrow">PRÉSENTATION</span>
+                  <h2>Pourquoi cette formation ?</h2>
+                  <p className="detail-copy">{course.description}</p>
+                </section>
+              )}
               <section className="card">
                 <span className="eyebrow">CE QUE VOUS ALLEZ APPRENDRE</span>
-                <h2>Objectifs</h2>
-                <p className="detail-copy">{course.objectives || 'Les objectifs pédagogiques seront précisés dans le programme de la formation.'}</p>
+                <h2>À la fin, vous saurez…</h2>
+                {objectives.length
+                  ? <ul className="detail-list">{objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
+                  : <p className="detail-copy">Les objectifs pédagogiques seront précisés dans le programme de la formation.</p>}
               </section>
               <section className="card">
                 <span className="eyebrow">PROGRAMME</span>
-                <h2>{modules.length} modules</h2>
-                {modules.map((m, i) => (
-                  <div className="catalog-module" key={m.id}>
-                    <div className="module-number">{i + 1}</div>
-                    <div><b>{m.title}</b><p>{m.description || 'Module de formation'}</p></div>
-                    <span>{m.estimated_minutes ? m.estimated_minutes + ' min' : ''}</span>
-                  </div>
-                ))}
+                {programme.length ? (
+                  <>
+                    <h2>Le déroulé</h2>
+                    <ol className="detail-list">{programme.map((step, i) => <li key={i}>{step}</li>)}</ol>
+                  </>
+                ) : (
+                  <>
+                    <h2>{modules.length} module{modules.length > 1 ? 's' : ''}</h2>
+                    {modules.map((m, i) => (
+                      <div className="catalog-module" key={m.id}>
+                        <div className="module-number">{i + 1}</div>
+                        <div><b>{m.title}</b><p>{m.description || 'Module de formation'}</p></div>
+                        <span>{m.estimated_minutes ? m.estimated_minutes + ' min' : ''}</span>
+                      </div>
+                    ))}
+                  </>
+                )}
               </section>
+              {course.validation_info && (
+                <section className="card">
+                  <span className="eyebrow">VALIDATION</span>
+                  <p className="detail-copy">{course.validation_info}</p>
+                </section>
+              )}
             </main>
 
             <aside>
