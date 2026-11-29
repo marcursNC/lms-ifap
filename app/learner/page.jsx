@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import Shell from '../../components/Shell'
 import { createClient } from '../../lib/supabase-browser'
-import { ENROLLMENT_LABELS, isActiveEnrollment, isCompleted } from '../../lib/enrollment-rules.mjs'
+import { ENROLLMENT_LABELS, isCompleted } from '../../lib/enrollment-rules.mjs'
+import { learnerOverview } from '../../lib/learner-rules.mjs'
 
 export default function LearnerHome() {
   const [loading, setLoading] = useState(true)
@@ -71,18 +72,13 @@ export default function LearnerHome() {
     })()
   }, [])
 
-  const mine = useMemo(() => rows.filter(isActiveEnrollment), [rows])
-
-  const stats = useMemo(() => ({
-    active: mine.filter(r => !isCompleted(r)).length,
-    completed: mine.filter(isCompleted).length,
-    avg: mine.length ? Math.round(mine.reduce((a, r) => a + Number(r.progress || 0), 0) / mine.length) : 0,
-    certs: certs.filter(c => !c.revoked_at).length
-  }), [mine, certs])
+  const overview = useMemo(() => learnerOverview(rows), [rows])
+  const mine = overview.cards
+  const certificates = certs.filter(c => !c.revoked_at).length
 
   const sessionStatus = (session) => { const a = attendance.find(x => x.session_id === session.id); if (new Date(session.start_at) >= new Date()) return {label:'À venir',kind:'upcoming'}; if (!a) return {label:'Présence en attente',kind:'pending'}; const ok = Number(a.attendance_percent ?? (a.present ? 100 : 0)) >= Number(session.required_attendance_percent ?? 80); return {label:ok?'Présence validée':'Présence insuffisante',kind:ok?'ok':'warning'} }
 
-  const next = mine.find(r => !['completed', 'awaiting_validation', 'pending'].includes(r.status))
+  const next = overview.next
 
   const recommendations = useMemo(() => {
     const enrolled = new Set(rows.map(r => r.deployments?.course_id).filter(Boolean))
@@ -113,20 +109,41 @@ export default function LearnerHome() {
             ? <Link className="btn" href={`/learner/courses/${next.deployment_id}`}>Reprendre la formation →</Link>
             : <Link className="btn" href="/catalog">Explorer les formations →</Link>}
         </div>
-        <div className="next-progress"><div className="ring"><span>{next ? Math.round(Number(next.progress || 0)) : 100}<small>%</small></span></div></div>
+        <div className="next-progress"><div className="ring"><span>{next ? Math.round(Number(next.progress || 0)) : overview.average}<small>%</small></span></div></div>
       </div>
 
       <div className="grid learner-kpis modern-kpis">
-        <Stat label="En cours" value={stats.active} />
-        <Stat label="Terminées" value={stats.completed} />
-        <Stat label="Progression" value={stats.avg + '%'} />
-        <Stat label="Attestations" value={stats.certs} />
+        <Stat label="En cours" value={overview.active} />
+        <Stat label="Terminées" value={overview.completed} />
+        <Stat label="Progression" value={overview.average + '%'} />
+        <Stat label="Attestations" value={certificates} />
       </div>
 
       <div className="section-title">
         <div><span className="eyebrow">VOTRE PARCOURS</span><h2>Mes formations</h2></div>
         <Link className="text-link" href="/catalog">Voir le catalogue →</Link>
       </div>
+
+      <div className="learner-course-grid">
+        {mine.map(r => {
+          const c = r.deployments?.courses
+          const p = Math.round(Number(r.progress || 0))
+          return (
+            <Link className="modern-course" href={`/learner/courses/${r.deployment_id}`} key={r.id}>
+              <div className="course-art"><span>{courseInitial(c?.title)}</span><i>{isCompleted(r) ? '✓' : '▶'}</i></div>
+              <div className="modern-course-body">
+                <div className="course-meta">{c?.modality || 'FORMATION'}{c?.duration_minutes ? ' · ' + Math.round(c.duration_minutes / 60 * 10) / 10 + ' h' : ''}</div>
+                <h3>{c?.title || 'Formation'}</h3>
+                <p>{c?.description || 'Développez vos compétences.'}</p>
+                <div className="progress-line"><span style={{ width: Math.min(100, p) + '%' }} /></div>
+                <div className="course-footer"><span>{['completed', 'awaiting_validation', 'pending'].includes(r.status) ? ENROLLMENT_LABELS[r.status] : 'Progression'}</span><b>{p}%</b></div>
+              </div>
+            </Link>
+          )
+        })}
+      </div>
+
+      {!mine.length && <div className="empty card">Aucune formation ne vous est encore attribuée.</div>}
 
       {recommendations.length > 0 && (
         <>
@@ -159,27 +176,6 @@ export default function LearnerHome() {
           </div>
         ))}</div> : <div className="empty">Aucune session à venir pour le moment.</div>}
       </section>
-
-      <div className="learner-course-grid">
-        {mine.map(r => {
-          const c = r.deployments?.courses
-          const p = Math.round(Number(r.progress || 0))
-          return (
-            <Link className="modern-course" href={`/learner/courses/${r.deployment_id}`} key={r.id}>
-              <div className="course-art"><span>{courseInitial(c?.title)}</span><i>{isCompleted(r) ? '✓' : '▶'}</i></div>
-              <div className="modern-course-body">
-                <div className="course-meta">{c?.modality || 'FORMATION'}{c?.duration_minutes ? ' · ' + Math.round(c.duration_minutes / 60 * 10) / 10 + ' h' : ''}</div>
-                <h3>{c?.title || 'Formation'}</h3>
-                <p>{c?.description || 'Développez vos compétences.'}</p>
-                <div className="progress-line"><span style={{ width: Math.min(100, p) + '%' }} /></div>
-                <div className="course-footer"><span>{['completed', 'awaiting_validation', 'pending'].includes(r.status) ? ENROLLMENT_LABELS[r.status] : 'Progression'}</span><b>{p}%</b></div>
-              </div>
-            </Link>
-          )
-        })}
-      </div>
-
-      {!mine.length && <div className="empty card">Aucune formation ne vous est encore attribuée.</div>}
 
       <div className="grid2 learner-bottom">
         <div className="card modern-panel">
