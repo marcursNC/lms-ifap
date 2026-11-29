@@ -114,6 +114,7 @@ export default function Course() {
           <Link className="btn secondary" href="/courses">Retour</Link>
           {isCourseOwnerAdmin(course, memberships) && <Link className="btn secondary" href={`/courses/${id}/suivi`}>Suivi et validation</Link>}
           {editable && <Link className="btn secondary" href={`/courses/${id}/contenu`}>Modifier le contenu</Link>}
+          {editable && <Link className="btn secondary" href={`/courses/${id}/evaluations`}>Évaluations</Link>}
           {editable && course.status === 'draft' && <button className="btn" onClick={publish} disabled={busy}>Publier</button>}
           {editable && course.visibility !== 'ifap_catalog' && course.organizations?.kind === 'ifap' && <button className="btn" onClick={publishCatalog} disabled={busy}>Publier au catalogue IFAP</button>}
           {freeTargets.length > 0 && <button className="btn" onClick={() => setShowDeploy(v => !v)}>+ Déployer</button>}
