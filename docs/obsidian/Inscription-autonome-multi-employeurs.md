@@ -114,3 +114,6 @@ Ne pas activer l'inscription sur une organisation réelle pour cette recette. Ne
 
 
 La page `/registration-settings` n'affiche que les organisations que l'utilisateur peut administrer via RLS. Les modifications passent par la RPC contrôlée ; un formateur, un administrateur d'un autre employeur ou un utilisateur anonyme ne peut pas modifier les paramètres.
+
+
+**Validation finale du lot :** tests SQL réussis sur PostgreSQL 16 jetable (run GitHub Actions `46518832454`), build Next.js et bundle OpenNext/Cloudflare Workers réussis (run `46518832507`). Le code applicatif et la migration restent dans la PR #4 en brouillon ; aucune modification de la base de production.
