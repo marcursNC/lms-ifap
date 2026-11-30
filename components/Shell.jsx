@@ -4,7 +4,7 @@ import {useEffect,useState} from 'react'
 import {createClient} from '../lib/supabase-browser'
 import Icon from './Icon'
 import {isLearnerAccount} from '../lib/affiliations.mjs'
-import {tenantPath} from '../lib/tenant-path.mjs'
+import {tenantPath,tenantSlugFromPath} from '../lib/tenant-path.mjs'
 
 const nav=[
  {key:'dashboard',label:'Pilotage',href:'/',icon:'chart'},
@@ -19,16 +19,35 @@ const LEARNER=['learner','catalog','certificates']
 const ROLES={learner:'Stagiaire',trainer:'Formateur',org_admin:'Administration',platform_admin:'Administration'}
 
 export default function Shell({children,active}){
- const [email,setEmail]=useState(''),[org,setOrg]=useState(''),[role,setRole]=useState(null)
- useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user)return;setEmail(user.email||'');const {data,error}=await s.from('organization_members').select('role,organizations(name)').eq('user_id',user.id).limit(1).maybeSingle();if(error)return;setOrg(data?.organizations?.name||'');setRole(data?.role||'')})()},[])
+ const [email,setEmail]=useState(''),[org,setOrg]=useState(''),[role,setRole]=useState(null),[branding,setBranding]=useState(null)
+ useEffect(()=>{(async()=>{
+  const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user)return;setEmail(user.email||'')
+  const slug=tenantSlugFromPath(window.location.pathname)
+  let organizationId=null
+  if(slug){const {data:site}=await s.from('organization_sites').select('organization_id').eq('slug',slug).eq('is_active',true).maybeSingle();organizationId=site?.organization_id||null}
+  const {data:members,error}=await s.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',user.id)
+  if(error)return
+  const member=organizationId?(members||[]).find(x=>x.organization_id===organizationId):(members||[])[0]
+  const platformAdmin=(members||[]).some(x=>x.role==='platform_admin')
+  if(organizationId&&!member&&!platformAdmin){window.location.href=tenantPath('/login?error=not_member',window.location.pathname);return}
+  const targetId=organizationId||member?.organization_id
+  setRole(member?.role||(platformAdmin?'platform_admin':''))
+  const {data:organization}=targetId?await s.from('organizations').select('name').eq('id',targetId).maybeSingle():{data:null}
+  setOrg(organization?.name||member?.organizations?.name||'')
+  if(targetId){
+   const {data:brand}=await s.from('organization_branding').select('display_name,logo_path,primary_color,secondary_color').eq('organization_id',targetId).maybeSingle()
+   if(brand){const logoUrl=brand.logo_path?s.storage.from('organization-branding').getPublicUrl(brand.logo_path).data.publicUrl:null;setBranding({...brand,logoUrl})}
+  }
+ })()},[])
  const logout=async()=>{await createClient().auth.signOut();window.location.href=tenantPath('/login',window.location.pathname)}
+ const shellStyle={'--tenant-primary':branding?.primary_color||'#00747A','--tenant-secondary':branding?.secondary_color||'#00585C'}
  const learner=isLearnerAccount(role)
  // Tant que le rôle n'est pas connu, le menu reste vide : un stagiaire ne voit pas passer le menu d'administration.
  const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog')
- return <div className="shell">
+ return <div className="shell" style={shellStyle}>
   <a className="skip-link" href="#contenu">Aller au contenu</a>
   <header className="topbar">
-   <Link href={learner?'/learner':'/'} className="wordmark"><b>IFAP</b><span>Formation</span></Link>
+   <Link href={learner?'/learner':'/'} className="wordmark">{branding?.logoUrl?<img src={branding.logoUrl} alt={branding.display_name||org} style={{maxWidth:150,maxHeight:42,objectFit:'contain'}}/>:<><b>{branding?.display_name||'IFAP'}</b><span>Formation</span></>}</Link>
    <span className="topbar-org">{org}</span>
    <div className="topbar-user">
     <div className="topbar-id"><b>{ROLES[role]||(learner?'Stagiaire':'Mon compte')}</b><span>{email}</span></div>
