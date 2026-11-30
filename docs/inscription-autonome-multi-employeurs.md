@@ -64,4 +64,11 @@ La migration associée doit être rejouée sur une base de test jetable avant to
 
 ## Validation automatisée
 
-Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute la suite SQL `inscription` sur un conteneur PostgreSQL jetable lors des pull requests touchant `supabase/**`. Cette validation ne nécessite pas de branche Supabase payante et n'utilise pas la base de production. Le premier résultat CI reste à obtenir.
+Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute la suite SQL `inscription` sur un conteneur PostgreSQL jetable lors des pull requests touchant `supabase/**`. Cette validation ne nécessite pas de branche Supabase payante et n'utilise pas la base de production. Le workflow SQL a déjà réussi sur le socle initial. Les tests ont ensuite été enrichis pour couvrir les slugs des nouveaux employeurs, les valeurs par défaut, la visibilité publique et les demandes concurrentes entre employeurs ; ce dernier jeu de tests doit terminer son nouveau passage CI. Un second workflow vérifie le build Next.js.
+
+
+## Revue de sécurité (état de production)
+
+La revue Supabase a été lancée sur la base de production avant application de cette migration. Elle signale des avertissements préexistants : une fonction publique SECURITY DEFINER exécutable par anon (`verify_attestation`), 20 fonctions SECURITY DEFINER exécutables par authenticated et la protection contre les mots de passe compromis désactivée. Ces constats ne portent pas sur les deux nouvelles RPC, qui ne sont pas encore en production. Ils devront faire l'objet d'une revue séparée ; ne pas les corriger dans cette migration sans analyse de leurs usages.
+
+La migration ajoute aussi un déclencheur qui attribue un slug aux organisations créées après son application. Les inscriptions restent désactivées par défaut.
