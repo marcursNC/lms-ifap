@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import Link from './TenantLink'
+import { tenantPath } from '../lib/tenant-path.mjs'
 import { createClient } from '../lib/supabase-browser'
 
 export default function RegistrationForm({ employerSlug = null }) {
@@ -52,7 +53,7 @@ export default function RegistrationForm({ employerSlug = null }) {
     setMessage('')
     try {
       const supabase = createClient()
-      const redirectTo = new URL('/auth/callback?next=/inscription-en-attente', window.location.origin).toString()
+      const redirectTo = new URL(tenantPath('/auth/callback?next=/inscription-en-attente', window.location.pathname), window.location.origin).toString()
       const { data, error: signupError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
@@ -79,7 +80,7 @@ export default function RegistrationForm({ employerSlug = null }) {
           p_department: department.trim() || null,
         })
         if (requestError) throw requestError
-        window.location.assign(status === 'approved' ? '/learner' : '/inscription-en-attente')
+        window.location.assign(tenantPath(status === 'approved' ? '/learner' : '/inscription-en-attente', window.location.pathname))
         return
       }
 
