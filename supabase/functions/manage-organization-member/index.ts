@@ -135,14 +135,6 @@ Deno.serve(async (request: Request) => {
   if (siteError) return json({ error: 'Impossible de vérifier l’espace employeur.' }, 500)
   if (!site || !site.is_active) return json({ error: 'Espace employeur introuvable ou inactif.' }, 404)
 
-  const { data: existingMembership, error: existingMembershipError } = await admin
-    .from('organization_members')
-    .select('id,is_active')
-    .eq('organization_id', organizationId)
-    .eq('user_id', callerData.user.id)
-    .limit(1)
-  if (existingMembershipError) return json({ error: 'Impossible de vérifier les affiliations existantes.' }, 500)
-
   // La vérification du membre cible se fait après résolution de son compte Auth.
   const redirectTo = new URL(`/espace/${site.slug}/auth/callback`, appUrl.origin)
   redirectTo.searchParams.set('next', '/')
