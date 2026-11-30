@@ -233,9 +233,16 @@ export default function Learners() {
       const references = new Set(existing.map(row => String(row.external_reference || '').toLowerCase()).filter(Boolean))
       let created = 0, skipped = 0
       const failures = []
+      if (!window.confirm(`Importer ${records.length} ligne(s) dans l’employeur sélectionné ? Les doublons seront ignorés et les erreurs détaillées après traitement.`)) {
+        setImporting(false)
+        return
+      }
       for (const record of records) {
-        if (!record.first_name || !record.last_name) {
-          failures.push(`Ligne ${record.line} : prénom ou nom manquant.`); continue
+        if (!record.first_name || !record.last_name || record.first_name.length > 100 || record.last_name.length > 100) {
+          failures.push(`Ligne ${record.line} : prénom et nom obligatoires (100 caractères maximum).`); continue
+        }
+        if (record.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.email)) {
+          failures.push(`Ligne ${record.line} : adresse e-mail invalide.`); continue
         }
         if (!record.email && !record.external_reference) {
           failures.push(`Ligne ${record.line} : renseigne un e-mail ou un matricule pour éviter les doublons.`); continue
