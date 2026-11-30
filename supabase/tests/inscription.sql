@@ -8,7 +8,8 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('a0000000-0000-0000-0000-000000000023','agent3@example.test',now()),
  ('a0000000-0000-0000-0000-000000000024','admin1@example.test',now()),
  ('a0000000-0000-0000-0000-000000000025','admin2@example.test',now()),
- ('a0000000-0000-0000-0000-000000000026','trainer@example.test',now());
+ ('a0000000-0000-0000-0000-000000000026','trainer@example.test',now()),
+ ('a0000000-0000-0000-0000-000000000027','unconfirmed@example.test',null);
 
 insert into public.organizations(id,name,kind,slug,registration_enabled,registration_requires_approval) values
  ('10000000-0000-0000-0000-000000000021','Employeur test A','collectivite','employeur-test-a',true,true),
@@ -54,6 +55,22 @@ insert into public.organization_members(organization_id,user_id,role) values
  ('10000000-0000-0000-0000-000000000021','a0000000-0000-0000-0000-000000000024','org_admin'),
  ('10000000-0000-0000-0000-000000000021','a0000000-0000-0000-0000-000000000026','trainer'),
  ('10000000-0000-0000-0000-000000000022','a0000000-0000-0000-0000-000000000025','org_admin');
+
+-- Une adresse e-mail non confirmée ne peut pas demander de rattachement.
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000027',true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.submit_organization_registration(
+      '10000000-0000-0000-0000-000000000021','Non','Confirmé',null,null
+    );
+    raise exception 'Une adresse non confirmée doit être refusée';
+  exception when raise_exception then
+    if sqlerrm = 'Une adresse non confirmée doit être refusée' then raise; end if;
+  end;
+end $$;
+reset role;
 
 -- Demande de l'agent 1 : elle reste en attente et ne crée aucun accès employeur.
 select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000021',true);
