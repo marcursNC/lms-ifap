@@ -1,4 +1,5 @@
 'use client'
+import {tenantPath} from '../../../../lib/tenant-path.mjs'
 import Link from '../../../../components/TenantLink'
 import {useEffect,useState} from 'react'
 import {useParams} from 'next/navigation'
@@ -18,7 +19,7 @@ export default function LearnerCourse(){
 
   useEffect(()=>{(async()=>{
     const s=createClient(); const {data:{user}}=await s.auth.getUser()
-    if(!user){location.href='/login';return}
+    if(!user){location.href=tenantPath('/login',window.location.pathname);return}
     const {data:periods,error:pe}=await s.rpc('my_affiliations')
     const ids=usablePeriods(periods||[]).map(p=>p.learner_id)
     if(pe||!ids.length){setError(pe?.message||'Profil apprenant introuvable.');setLoading(false);return}
