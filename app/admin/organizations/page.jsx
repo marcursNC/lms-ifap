@@ -42,7 +42,7 @@ export default function OrganizationAdministration() {
     }
 
     const { data: userMemberships, error: membershipError } = await supabase
-      .from('organization_members').select('role').eq('user_id', user.id)
+      .from('organization_members').select('role,is_active').eq('user_id', user.id).eq('is_active', true)
     if (membershipError) {
       setError(membershipError.message)
       setLoading(false)
