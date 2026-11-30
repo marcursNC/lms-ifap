@@ -152,7 +152,7 @@ La fonction Edge `invite-initial-org-admin` doit être déployée sur le projet 
 supabase functions deploy invite-initial-org-admin
 supabase secrets set LMS_PUBLIC_URL=https://<domaine-public-lms>
 ```
-Elle utilise les variables gérées par Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`. La clé service role reste uniquement dans l'environnement serveur Edge Function ; elle n'est jamais envoyée au navigateur ni stockée dans le dépôt.
+Elle utilise les variables gérées par Supabase : `SUPABASE_URL`, une clé publishable/anon (`SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY` ou `SUPABASE_PUBLISHABLE_KEYS`) et une clé secrète/service role (`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY` ou `SUPABASE_SECRET_KEYS`). La clé élevée n'est jamais exposée au navigateur. La clé service role reste uniquement dans l'environnement serveur Edge Function ; elle n'est jamais envoyée au navigateur ni stockée dans le dépôt.
 
 L'URL de redirection `/espace/<slug>/auth/callback` doit être autorisée dans les URL de redirection Supabase Auth. Les emails d'invitation dépendent de la configuration SMTP et du modèle d'email Auth du projet.
 
