@@ -148,12 +148,28 @@ begin
     raise exception 'Membre introuvable dans votre périmètre.' using errcode = 'P0002';
   end if;
 
-  if not app_private.is_platform_admin()
-     and not app_private.is_org_member(v_member.organization_id, array['org_admin']::public.member_role[]) then
+  if not exists (
+       select 1 from public.organization_members m
+       where m.user_id = (select auth.uid())
+         and m.role = 'platform_admin'::public.member_role
+         and m.is_active
+     )
+     and not exists (
+       select 1 from public.organization_members m
+       where m.organization_id = v_member.organization_id
+         and m.user_id = (select auth.uid())
+         and m.role = 'org_admin'::public.member_role
+         and m.is_active
+     ) then
     raise exception 'Action réservée à un administrateur de cet employeur.' using errcode = '42501';
   end if;
 
-  if p_role = 'platform_admin'::public.member_role and not app_private.is_platform_admin() then
+  if p_role = 'platform_admin'::public.member_role and not exists (
+    select 1 from public.organization_members m
+    where m.user_id = (select auth.uid())
+      and m.role = 'platform_admin'::public.member_role
+      and m.is_active
+  ) then
     raise exception 'Seule l’administration centrale peut attribuer le rôle platform_admin.' using errcode = '42501';
   end if;
 
@@ -195,12 +211,28 @@ begin
     raise exception 'Membre introuvable dans votre périmètre.' using errcode = 'P0002';
   end if;
 
-  if not app_private.is_platform_admin()
-     and not app_private.is_org_member(v_member.organization_id, array['org_admin']::public.member_role[]) then
+  if not exists (
+       select 1 from public.organization_members m
+       where m.user_id = (select auth.uid())
+         and m.role = 'platform_admin'::public.member_role
+         and m.is_active
+     )
+     and not exists (
+       select 1 from public.organization_members m
+       where m.organization_id = v_member.organization_id
+         and m.user_id = (select auth.uid())
+         and m.role = 'org_admin'::public.member_role
+         and m.is_active
+     ) then
     raise exception 'Action réservée à un administrateur de cet employeur.' using errcode = '42501';
   end if;
 
-  if v_member.role = 'platform_admin'::public.member_role and not app_private.is_platform_admin() then
+  if v_member.role = 'platform_admin'::public.member_role and not exists (
+    select 1 from public.organization_members m
+    where m.user_id = (select auth.uid())
+      and m.role = 'platform_admin'::public.member_role
+      and m.is_active
+  ) then
     raise exception 'Un administrateur d’employeur ne peut pas suspendre un administrateur de plateforme.' using errcode = '42501';
   end if;
 
