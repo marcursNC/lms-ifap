@@ -12,6 +12,7 @@ const nav=[
  {key:'catalog',label:'Catalogue',href:'/catalog',icon:'grid'},
  {key:'learners',label:'Apprenants',href:'/learners',icon:'users'},
  {key:'registrations',label:'Demandes d’accès',href:'/inscriptions',icon:'user-check'},
+ {key:'registration-settings',label:'Inscriptions en ligne',href:'/registration-settings',icon:'settings'},
  {key:'sessions',label:'Sessions',href:'/sessions',icon:'calendar'},
  {key:'certificates',label:'Attestations',href:'/certificates',icon:'award'},
 ]
@@ -25,7 +26,7 @@ export default function Shell({children,active}){
  const learner=isLearnerAccount(role)
  const administrator=['org_admin','platform_admin'].includes(role)
  // Tant que le rôle n'est pas connu, le menu reste vide : un stagiaire ne voit pas passer le menu d'administration.
- const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog'&&(x.key!=='registrations'||administrator))
+ const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog'&&(x.key!=='registrations'||administrator)&&(x.key!=='registration-settings'||administrator))
  return <div className="shell">
   <a className="skip-link" href="#contenu">Aller au contenu</a>
   <header className="topbar">
