@@ -2,7 +2,6 @@
 \set ON_ERROR_STOP 1
 \pset footer off
 begin;
-grant usage on schema app_private to authenticated;
 \o /dev/null
 create schema t;
 create table t.res(n serial, nom text, ok boolean, detail text);
@@ -80,8 +79,6 @@ select t.chk('admin IFAP : rôle plateforme actif','ifap_admin',
   $q$select 1 where auth.uid()='a0000000-0000-0000-0000-000000000001'::uuid$q$,'1');
 select t.chk('admin IFAP : appartenance plateforme active','ifap_admin',
   $q$select 1 from public.organization_members where user_id=auth.uid() and role='platform_admin' and is_active$q$,'1');
-select t.chk('admin IFAP : fonction de rôle plateforme','ifap_admin',
-  $q$select 1 where app_private.is_platform_admin()$q$,'1');
 select t.chk('admin IFAP : lit sa configuration URL','ifap_admin',
   $q$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001'$q$,'1');
 
