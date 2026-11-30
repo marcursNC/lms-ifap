@@ -353,9 +353,8 @@ form.card{margin-bottom:18px}
 @media(max-width:520px){.branding-colors{grid-template-columns:1fr}.branding-preview-screen{min-height:360px;padding:14px}}
 
 /* Couleurs propres à l'espace employeur */
-.shell{--tenant-primary:var(--tenant-primary,#00747A);--tenant-secondary:var(--tenant-secondary,#00585C)}
-.shell .rail{background:var(--tenant-primary)}
-.shell .wordmark b{color:var(--tenant-secondary)}
-.shell .btn:not(.secondary){background:var(--tenant-primary);border-color:var(--tenant-primary)}
-.shell .btn:not(.secondary):hover{background:var(--tenant-secondary);border-color:var(--tenant-secondary)}
-.shell .rail-link.current{box-shadow:inset 6px 0 0 var(--tenant-secondary)}
+.shell .rail{background:var(--tenant-primary,#00747A)}
+.shell .wordmark b{color:var(--tenant-secondary,#00585C)}
+.shell .btn:not(.secondary){background:var(--tenant-primary,#00747A);border-color:var(--tenant-primary,#00747A)}
+.shell .btn:not(.secondary):hover{background:var(--tenant-secondary,#00585C);border-color:var(--tenant-secondary,#00585C)}
+.shell .rail-link.current{box-shadow:inset 6px 0 0 var(--tenant-secondary,#00585C)}
