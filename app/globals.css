@@ -325,3 +325,6 @@ form.card{margin-bottom:18px}
  .import-controls{align-items:flex-start;flex-direction:column}
  .section-head{align-items:flex-start;gap:12px;flex-wrap:wrap}
 }
+
+.btn.danger{background:#fff1f0;border-color:#b42318;color:#b42318}
+.btn.danger:hover{background:#ffe4e2;border-color:#912018;color:#912018}
