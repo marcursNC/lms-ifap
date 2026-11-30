@@ -60,3 +60,8 @@ La migration associée doit être rejouée sur une base de test jetable avant to
 - le compte et l'historique restent cohérents après transfert.
 
 **Important :** la migration préparée ne doit pas être appliquée à la production avant ajout des écrans, tests automatisés et revue de sécurité.
+
+
+## Validation automatisée
+
+Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute la suite SQL `inscription` sur un conteneur PostgreSQL jetable lors des pull requests touchant `supabase/**`. Cette validation ne nécessite pas de branche Supabase payante et n'utilise pas la base de production. Le premier résultat CI reste à obtenir.
