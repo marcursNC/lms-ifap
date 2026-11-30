@@ -144,8 +144,8 @@ body{background:var(--ground);color:var(--ink);line-height:1.5}
 .card:has(>.table){overflow-x:auto}
 .btn,.btn.secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 18px;border:2px solid var(--tenant-primary,var(--teal-text));border-radius:6px;background:var(--tenant-primary,var(--teal-text));color:#fff;font-weight:700;box-shadow:none}
 .btn:hover{transform:none;box-shadow:none;background:var(--tenant-secondary,var(--teal-deep));border-color:var(--tenant-secondary,var(--teal-deep))}
-.btn.secondary{background:#fff;color:var(--teal-text)}
-.btn.secondary:hover{background:var(--teal-pale);color:var(--teal-deep)}
+.btn.secondary{background:#fff;color:var(--tenant-primary,var(--teal-text))}
+.btn.secondary:hover{background:var(--teal-pale);color:var(--tenant-secondary,var(--teal-deep))}
 .btn span{margin-left:0}
 .btn.highlight{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
 .btn.highlight:hover{background:#F0BE00;border-color:#F0BE00}
