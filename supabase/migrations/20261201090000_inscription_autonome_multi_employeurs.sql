@@ -4,7 +4,7 @@
 
 alter table public.organizations
   add column slug text,
-  add column registration_enabled boolean not null default true,
+  add column registration_enabled boolean not null default false,
   add column registration_requires_approval boolean not null default true;
 
 update public.organizations
