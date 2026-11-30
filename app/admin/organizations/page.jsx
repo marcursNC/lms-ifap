@@ -122,7 +122,14 @@ export default function OrganizationAdministration() {
       const { data, error: invokeError } = await createClient().functions.invoke('invite-initial-org-admin', {
         body: { organization_id: adminTarget.id, email: adminEmail.trim() },
       })
-      if (invokeError) throw invokeError
+      if (invokeError) {
+        let detail = invokeError.message
+        try {
+          const response = await invokeError.context?.json()
+          detail = response?.error || detail
+        } catch {}
+        throw new Error(detail || 'La fonction d’invitation est indisponible.')
+      }
       if (data?.error) throw new Error(data.error)
       setMessage(data?.message || 'Le premier administrateur a été désigné.')
       setAdminTarget(null)
@@ -207,7 +214,7 @@ export default function OrganizationAdministration() {
               <td>{row.branding?.display_name || 'Non initialisée'}</td>
               <td>{row.hasOrgAdmin || row.site?.initial_admin_assigned_at ? 'Désigné' : 'À désigner'}</td>
               <td>{row.site ? <span className="badge">{row.site.is_active ? 'Actif' : 'Suspendu'}</span> : '—'}</td>
-              <td><div className="actions-inline">{row.site?.is_active && !row.hasOrgAdmin && !row.site.initial_admin_assigned_at && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => { setAdminTarget(row); setAdminEmail(''); setError('') }}>Désigner admin</button>}{row.site && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => toggleSite(row)}>{row.site.is_active ? 'Suspendre' : 'Réactiver'}</button>}</div></td>
+              <td><div className="actions-inline" style={{display:"flex",gap:8,flexWrap:"wrap"}}>{row.site?.is_active && !row.hasOrgAdmin && !row.site.initial_admin_assigned_at && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => { setAdminTarget(row); setAdminEmail(''); setError('') }}>Désigner admin</button>}{row.site && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => toggleSite(row)}>{row.site.is_active ? 'Suspendre' : 'Réactiver'}</button>}</div></td>
             </tr>)}</tbody>
           </table>}
       </section>
