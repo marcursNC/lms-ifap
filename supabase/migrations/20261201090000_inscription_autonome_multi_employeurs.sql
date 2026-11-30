@@ -15,7 +15,33 @@ where slug is null;
 
 create unique index organizations_slug_uidx on public.organizations(slug) where slug is not null;
 alter table public.organizations
-  add constraint organizations_slug_format check (slug is null or slug ~ '^[a-z0-9]+(-[a-z0-9]+)*
+  add constraint organizations_slug_format check (slug is null or slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$');
+
+-- Les organisations créées après cette migration reçoivent aussi un slug stable.
+create function app_private.assign_organization_slug()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_base text;
+begin
+  if new.slug is null or trim(new.slug) = '' then
+    if new.kind = 'ifap'::public.organization_kind then
+      new.slug := 'ifap';
+    else
+      v_base := trim(both '-' from regexp_replace(lower(new.name), '[^a-z0-9]+', '-', 'g'));
+      new.slug := coalesce(nullif(v_base, ''), 'employeur') || '-' || left(new.id::text, 8);
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger organizations_assign_slug
+before insert on public.organizations
+for each row execute function app_private.assign_organization_slug();
+
 -- Vue publique strictement limitée aux informations nécessaires au formulaire d'inscription.
 create policy organizations_registration_public on public.organizations
   for select to anon, authenticated using (registration_enabled and slug is not null);
