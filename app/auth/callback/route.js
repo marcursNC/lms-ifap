@@ -45,6 +45,20 @@ export async function GET(request) {
   const { data: { user } } = await supabase.auth.getUser()
   const metadata = user?.user_metadata || {}
   if (metadata.organization_id && metadata.first_name && metadata.last_name) {
+    if (tenantSlug) {
+      const { data: site, error: siteError } = await supabase
+        .from('organization_sites')
+        .select('organization_id')
+        .eq('slug', tenantSlug)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (siteError || !site || site.organization_id !== metadata.organization_id) {
+        destination = tenantPath('/register?error=registration', tenantBase)
+        response.headers.set('Location', new URL(destination, requestUrl.origin).toString())
+        return response
+      }
+    }
+
     const { data: status, error: registrationError } = await supabase.rpc('submit_organization_registration', {
       p_organization_id: metadata.organization_id,
       p_first_name: metadata.first_name,
