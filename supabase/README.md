@@ -24,3 +24,7 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 `20261129181619_lot2_fondations.sql` (lot 2, étape 1 : périodes chez un employeur) : appliquée en production le 30/11/2026. Tests : `tests/run.sh rattachements`. Retour arrière dans `rollback/`, refusé dès qu’une période est fermée.
 
 `20261129185211_lot2_espace_agent.sql` (lot 2, étape 2 : « Mes employeurs » et évaluation rattachée à l’inscription) : appliquée en production le 30/11/2026. Tests : `tests/run.sh espace_agent`. Retour arrière dans `rollback/`, après retour à la version précédente de l’application.
+
+`20261130180000_multi_employer_branding.sql` et `20261130203000_provision_organizations.sql` : migrations de la branche de développement multi-employeurs, non appliquées en production. Tests : `tests/run.sh branding`.
+
+`20261130210000_initial_employer_admin.sql` : migration de développement pour la désignation atomique du premier administrateur employeur. Elle ajoute `initial_admin_assigned_at` et la fonction `assign_initial_organization_admin`, exécutable uniquement par `service_role`. Tests : `tests/run.sh branding`. L’invitation email est effectuée par `functions/invite-initial-org-admin`, jamais par le navigateur.
