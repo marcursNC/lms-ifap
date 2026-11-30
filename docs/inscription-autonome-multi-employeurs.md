@@ -59,7 +59,7 @@ La migration associée doit être rejouée sur une base de test jetable avant to
 - aucune possibilité de s'attribuer un rôle autre que `learner` ;
 - le compte et l'historique restent cohérents après transfert.
 
-**Important :** la migration préparée ne doit pas être appliquée à la production avant ajout des écrans, tests automatisés et revue de sécurité.
+**Important :** les écrans et tests automatisés sont présents et les contrôles CI sont verts. La migration ne doit pas être appliquée à la production avant la revue finale des privilèges/RLS, la configuration des URL de redirection Supabase Auth et la recette de bout en bout en préproduction.
 
 
 ## Validation automatisée
