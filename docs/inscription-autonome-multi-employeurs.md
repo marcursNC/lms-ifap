@@ -25,7 +25,7 @@ L'agent crée son identité avec Supabase Auth (adresse e-mail et mot de passe),
 ## Données
 
 - `organizations.slug` identifie le portail.
-- `organizations.registration_enabled` active ou ferme l'inscription autonome.
+- `organizations.registration_enabled` active ou ferme l'inscription autonome. La valeur par défaut est `false` : aucune organisation existante n'est publiée avant activation explicite.
 - `organizations.registration_requires_approval` vaut `true` par défaut.
 - `organization_registration_requests` conserve les demandes et leur état.
 - `registration_organizations` expose uniquement l'identifiant, le nom et le slug des organisations ouvertes à l'inscription.
