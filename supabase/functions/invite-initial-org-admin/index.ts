@@ -7,6 +7,15 @@ const corsHeaders = {
   'Content-Type': 'application/json',
 }
 
+function defaultKeySet(name: string) {
+  try {
+    const keys = JSON.parse(Deno.env.get(name) || '{}')
+    return keys.default || Object.values(keys)[0] || null
+  } catch {
+    return null
+  }
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders })
 }
@@ -39,12 +48,12 @@ Deno.serve(async (request: Request) => {
   if (!token) return json({ error: 'Authentification requise.' }, 401)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || defaultKeySet('SUPABASE_PUBLISHABLE_KEYS')
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SECRET_KEY') || defaultKeySet('SUPABASE_SECRET_KEYS')
   const publicAppUrl = Deno.env.get('LMS_PUBLIC_URL')
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey || !publicAppUrl) {
-    return json({ error: 'Configuration serveur incomplète (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, LMS_PUBLIC_URL).' }, 500)
+    return json({ error: 'Configuration serveur incomplète (SUPABASE_URL, publishable/anon key, secret/service-role key, LMS_PUBLIC_URL).' }, 500)
   }
 
   let appUrl: URL
