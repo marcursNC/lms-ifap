@@ -174,7 +174,7 @@ La migration `20261130220000_manage_organization_members.sql` ajoute un statut `
 - `learner` : accès à l'espace apprenant ; une fiche apprenant rattachée est nécessaire.
 
 ### Invitations et rattachement
-L'Edge Function `manage-organization-member` vérifie le JWT, l'appartenance active et le rôle de l'appelant, puis utilise Auth Admin côté serveur :
+Les Edge Functions `manage-organization-member` et `list-organization-members` vérifient le JWT, l'appartenance active et le rôle de l'appelant. La première utilise Auth Admin pour inviter/rattacher ; la seconde retourne les membres autorisés avec email Auth et, le cas échéant, nom de la fiche apprenant :
 - nouveau compte : invitation par email ;
 - compte existant : rattachement à l'employeur sans modifier ses identifiants ;
 - rôle apprenant : création ou rattachement d'une fiche apprenant dans l'organisation ;
@@ -195,7 +195,7 @@ Un déclencheur transactionnel empêche de suspendre, rétrograder ou supprimer 
 - La page `Apprenants` conserve la gestion des fiches apprenants ; la fonction d'invitation crée ou rattache la fiche lorsqu'un utilisateur est invité avec le rôle apprenant.
 
 ### Tests
-La suite `supabase/tests/branding.sql` couvre les rôles, les frontières d'organisation, la suspension/réactivation et la protection du dernier administrateur. Elle est exécutée dans le workflow GitHub Actions PostgreSQL 17. La vérification Deno couvre aussi la nouvelle Edge Function.
+La suite `supabase/tests/branding.sql` couvre les rôles, les frontières d'organisation, la suspension/réactivation et la protection du dernier administrateur. Elle est exécutée dans le workflow GitHub Actions PostgreSQL 17. La vérification Deno couvre les trois Edge Functions d'administration.
 
 ### Limites avant production
 La migration n'est pas appliquée en production et la fonction Edge n'est pas déployée. Avant toute mise en service : vérifier la configuration SMTP, `LMS_PUBLIC_URL`, les URL de redirection Supabase Auth et le parcours réel d'invitation. Ne pas exposer les clés secrètes au client.
