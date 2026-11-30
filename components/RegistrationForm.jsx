@@ -19,6 +19,12 @@ export default function RegistrationForm({ employerSlug = null }) {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'registration') {
+      setError("Nous n'avons pas pu finaliser votre rattachement. Contactez l'administrateur de votre employeur.")
+    }
+  }, [])
+
+  useEffect(() => {
     let alive = true
     async function load() {
       const { data, error: loadError } = await createClient()
