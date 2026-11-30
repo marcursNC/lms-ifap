@@ -80,7 +80,13 @@ export default function RegistrationForm({ employerSlug = null }) {
           p_department: department.trim() || null,
         })
         if (requestError) throw requestError
-        window.location.assign(tenantPath(status === 'approved' ? '/learner' : '/inscription-en-attente', window.location.pathname))
+        let tenantContext = window.location.pathname
+        if (!tenantContext.startsWith('/espace/')) {
+          const { data: site } = await supabase.from('organization_sites')
+            .select('slug').eq('organization_id', organizationId).eq('is_active', true).maybeSingle()
+          if (site?.slug) tenantContext = `/espace/${site.slug}`
+        }
+        window.location.assign(tenantPath(status === 'approved' ? '/learner' : '/inscription-en-attente', tenantContext))
         return
       }
 
