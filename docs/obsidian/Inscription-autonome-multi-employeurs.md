@@ -232,3 +232,39 @@ Ne pas fusionner la PR #2 dans la PR #4 et ne pas déployer ses fonctions en l'�
 Le prochain lot doit être une convergence des deux branches, en commençant par une matrice de compatibilité des schémas et des routes, puis par une branche d'intégration dédiée créée à partir de la base la plus récente. Cette convergence devra retenir un seul mécanisme de slug et une seule stratégie de callback, puis intégrer les fonctions d'invitation après adaptation et tests.
 
 Aucune modification de code applicatif, migration, configuration Auth, Edge Function ou déploiement n'a été effectué pendant cet audit. La production est restée inchangée.
+
+## Branche d'intégration — PR #5 (1er décembre 2026)
+
+### Réalisation en cours
+
+- Branche dédiée créée : integration/multi-employer-platform, à partir de l'état testé de la PR #4.
+- PR #5 ouverte en brouillon : https://github.com/marcursNC/lms-ifap/pull/5.
+- Portage des quatre migrations du portail employeur, du provisionnement, du premier administrateur et de la gestion des membres.
+- Portage des trois Edge Functions (premier administrateur, invitation/rattachement des membres, liste des membres).
+- Portage des écrans administration centrale des employeurs, gestion des membres et personnalisation graphique.
+- Portage du middleware /espace/:slug, du contexte tenant et des liens tenant-aware sur les principales pages métier.
+- Callback d'authentification fusionné avec l'inscription autonome ; un inscrit depuis le formulaire général est redirigé vers le portail de son employeur.
+- Migration additive 20261201100000_unifier_slugs_employeurs : organization_sites.slug devient la référence de routage et synchronise organizations.slug, utilisé par le formulaire d'inscription.
+- Correctif middleware : les routes /login, /register, /auth/callback et /inscription-en-attente restent accessibles avant l'approbation ; les routes métier restent protégées par l'appartenance active et RLS.
+- Suite SQL branding ajoutée au runner commun et stubs Supabase fusionnés avec ceux de l'inscription autonome.
+
+### Contrôles à terminer
+
+- Workflow PostgreSQL 17 : exécution de toutes les migrations dans l'ordre et tests de marque blanche / rôles / Storage.
+- Workflow SQL inscription autonome.
+- Vérification Deno des Edge Functions.
+- Build Next.js et bundle Cloudflare.
+- Audit des liens tenant-aware sur les pages restantes, notamment les liens générés dynamiquement et les retours d'authentification.
+- Revue des fonctions SECURITY DEFINER, des politiques RLS et des échecs partiels d'invitation avant toute préproduction.
+
+### Sécurité et environnement
+
+- PR #5 en brouillon, non fusionnée.
+- Aucune migration appliquée à Supabase production.
+- Aucune Edge Function déployée.
+- Aucune URL Auth ou variable secrète modifiée.
+- Le test des e-mails réels nécessite une préproduction et un SMTP configuré ; il n'est pas simulé comme réussi.
+
+### Dernier état
+
+Le code est porté dans la branche d'intégration, mais le chantier n'est pas déclaré terminé tant que les workflows de la PR #5 n'ont pas tous abouti et que les parcours multi-employeurs n'ont pas été testés de bout en bout.
