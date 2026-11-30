@@ -26,7 +26,7 @@ function isExistingEmail(error: { code?: string; message?: string } | null) {
     || /already (been )?(registered|exists)|email.*already/i.test(error.message || '')
 }
 
-async function findUserByEmail(admin: ReturnType<typeof createClient>, email: string) {
+async function findUserByEmail(admin: any, email: string) {
   // Auth Admin API does not expose a direct email lookup. Paginate only on the
   // uncommon path where inviteUserByEmail reports that the account already exists.
   for (let page = 1; page <= 200; page += 1) {
