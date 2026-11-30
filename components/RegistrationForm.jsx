@@ -11,6 +11,7 @@ export default function RegistrationForm({ employerSlug = null }) {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
+  const [existingUser, setExistingUser] = useState(null)
   const [password, setPassword] = useState('')
   const [jobTitle, setJobTitle] = useState('')
   const [department, setDepartment] = useState('')
@@ -28,7 +29,15 @@ export default function RegistrationForm({ employerSlug = null }) {
   useEffect(() => {
     let alive = true
     async function load() {
-      const { data, error: loadError } = await createClient()
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (alive && user) {
+        setExistingUser(user)
+        setEmail(user.email || '')
+        setFirstName(user.user_metadata?.first_name || '')
+        setLastName(user.user_metadata?.last_name || '')
+      }
+      const { data, error: loadError } = await supabase
         .from('registration_organizations')
         .select('id,name,slug')
         .order('name')
@@ -53,6 +62,25 @@ export default function RegistrationForm({ employerSlug = null }) {
     setMessage('')
     try {
       const supabase = createClient()
+      if (existingUser) {
+        const { data: status, error: requestError } = await supabase.rpc('submit_organization_registration', {
+          p_organization_id: organizationId,
+          p_first_name: firstName.trim(),
+          p_last_name: lastName.trim(),
+          p_job_title: jobTitle.trim() || null,
+          p_department: department.trim() || null,
+        })
+        if (requestError) throw requestError
+        let tenantContext = window.location.pathname
+        if (!tenantContext.startsWith('/espace/')) {
+          const { data: site } = await supabase.from('organization_sites')
+            .select('slug').eq('organization_id', organizationId).eq('is_active', true).maybeSingle()
+          if (site?.slug) tenantContext = `/espace/${site.slug}`
+        }
+        window.location.assign(tenantPath(status === 'approved' ? '/learner' : '/inscription-en-attente', tenantContext))
+        return
+      }
+
       const redirectTo = new URL(tenantPath('/auth/callback?next=/inscription-en-attente', window.location.pathname), window.location.origin).toString()
       const { data, error: signupError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
@@ -105,8 +133,8 @@ export default function RegistrationForm({ employerSlug = null }) {
       <section className="login-card registration-card">
         <div className="login-brand"><b>IFAP</b><span>Formation</span></div>
         <div className="login-body">
-          <h1>Créer mon compte</h1>
-          <p>{fixedEmployer ? "Créez votre compte pour accéder à l'espace formation de votre employeur." : "Créez votre compte personnel pour accéder aux formations proposées par votre employeur."}</p>
+          <h1>{existingUser ? 'Rejoindre un employeur' : 'Créer mon compte'}</h1>
+          <p>{existingUser ? 'Votre compte agent existe déjà. Demandez simplement votre rattachement à ce nouvel employeur.' : fixedEmployer ? "Créez votre compte pour accéder à l'espace formation de votre employeur." : "Créez votre compte personnel pour accéder aux formations proposées par votre employeur."}</p>
           {error && <div className="error" role="alert">{error}</div>}
           {!loading && !error && !organizations.length && <div className="notice" role="status">Aucun employeur n’a encore ouvert les inscriptions en ligne. Contactez votre service formation ou l’administrateur de votre collectivité.</div>}
           {message ? (
@@ -130,8 +158,8 @@ export default function RegistrationForm({ employerSlug = null }) {
                 <label>Prénom<input required maxLength={100} autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} /></label>
                 <label>Nom<input required maxLength={100} autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} /></label>
               </div>
-              <label>Adresse e-mail professionnelle<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@collectivite.nc" /></label>
-              <label>Mot de passe<input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+              <label>Adresse e-mail professionnelle<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@collectivite.nc" readOnly={Boolean(existingUser)} /></label>
+              {!existingUser && <label>Mot de passe<input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>}
               <div className="registration-grid">
                 <label>Fonction (facultatif)<input maxLength={150} value={jobTitle} onChange={e => setJobTitle(e.target.value)} /></label>
                 <label>Service (facultatif)<input maxLength={150} value={department} onChange={e => setDepartment(e.target.value)} /></label>
@@ -140,7 +168,7 @@ export default function RegistrationForm({ employerSlug = null }) {
               <button className="btn" type="submit" disabled={busy || loading || !organizationId}>{busy ? 'Création du compte…' : 'Créer mon compte'}</button>
             </form>
           )}
-          <p className="muted small registration-foot">Vous avez déjà un compte ? <Link className="text-link" href="/login">Se connecter</Link></p>
+          <p className="muted small registration-foot">{existingUser ? 'Votre compte sera conservé : seule une nouvelle affiliation sera créée.' : <>Vous avez déjà un compte ? <Link className="text-link" href="/login">Se connecter</Link></>}</p>
         </div>
       </section>
     </main>
