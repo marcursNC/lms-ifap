@@ -225,7 +225,9 @@ export default function Learners() {
     if (!file || !org) return
     setImporting(true); setError(''); setMessage(''); setImportReport(null)
     try {
+      if (file.size > 2 * 1024 * 1024) throw new Error('Le fichier dépasse la limite de 2 Mo.')
       const records = parseCsv(await file.text())
+      if (records.length > 1000) throw new Error('Limite de 1 000 agents par import. Découpe le fichier en plusieurs lots.')
       const existing = rows.filter(row => row.organization_id === org)
       const emails = new Set(existing.map(row => String(row.email || '').toLowerCase()).filter(Boolean))
       const references = new Set(existing.map(row => String(row.external_reference || '').toLowerCase()).filter(Boolean))
