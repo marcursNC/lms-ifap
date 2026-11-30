@@ -50,7 +50,7 @@ set local role authenticated;
 do $$
 begin
   begin
-    perform public.review_organization_registration(:'request_trainer'::uuid,true);
+    perform public.review_organization_registration(current_setting('test.request_id')::uuid,true);
     raise exception 'Le formateur ne doit pas pouvoir approuver';
   exception when insufficient_privilege then
     null;
@@ -61,7 +61,7 @@ reset role;
 -- L'administrateur de l'employeur A peut approuver.
 select set_config('test.uid','a0000000-0000-0000-0000-000000000024',true);
 set local role authenticated;
-select public.review_organization_registration(:'request_trainer'::uuid,true);
+select public.review_organization_registration(current_setting('test.request_id')::uuid,true);
 reset role;
 
 do $$
