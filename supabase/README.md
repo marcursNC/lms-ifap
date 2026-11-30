@@ -37,3 +37,5 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 ### Gestion des agents par employeur
 
 La page `/learners` permet la recherche, la modification, l'activation/désactivation et l'import CSV des fiches agents. L'import crée des fiches sans compte Auth ; l'inscription autonome peut ensuite rattacher le compte confirmé à la fiche RH existante. Les tests d'inscription couvrent le rattachement sans doublon. Les écritures restent soumises aux politiques RLS et aux triggers de protection des affiliations.
+
+La RPC `end_organization_affiliation` permet à un administrateur employeur ou IFAP de terminer une période sans supprimer l'historique. Les périodes successives d'un même compte réutilisent le même `agent_id`.
