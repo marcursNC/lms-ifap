@@ -113,6 +113,27 @@ select t.chk('provisionnement : espace URL initialisé','ifap_admin',
 select t.chk('provisionnement : branding initialisé','ifap_admin',
   $$select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$$,'1');
 
+-- Désignation atomique du premier administrateur via le rôle technique service_role.
+insert into auth.users(id,email) values
+ ('a0000000-0000-0000-0000-000000000005','premier.admin@example.test'),
+ ('a0000000-0000-0000-0000-000000000006','second.admin@example.test');
+
+set local role service_role;
+select public.assign_initial_organization_admin(
+  (select id from public.organizations where name='T Employeur provisionné'),
+  'a0000000-0000-0000-0000-000000000005'
+);
+reset role;
+
+select t.chk('premier administrateur : rôle org_admin attribué','ifap_admin',
+  $select 1 from public.organization_members m join public.organizations o on o.id=m.organization_id where o.name='T Employeur provisionné' and m.user_id='a0000000-0000-0000-0000-000000000005' and m.role='org_admin'$,'1');
+select t.chk('premier administrateur : marqueur posé','ifap_admin',
+  $select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where o.name='T Employeur provisionné' and s.initial_admin_assigned_at is not null$,'1');
+select t.chk('second administrateur initial : refusé','systeme',
+  $select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$,'refus');
+select t.chk('administrateur plateforme connecté : appel direct refusé','ifap_admin',
+  $select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$,'refus');
+
 -- Contrôle de la configuration du bucket public réservé aux médias de marque.
 select t.chk('bucket branding présent et public','systeme',
   $$select 1 from storage.buckets where id='organization-branding' and public and file_size_limit=3145728$$,'1');
