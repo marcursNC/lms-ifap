@@ -1,4 +1,5 @@
 'use client'
+import {tenantPath} from '../../../../lib/tenant-path.mjs'
 
 import Link from '../../../../components/TenantLink'
 import { useEffect, useState } from 'react'
@@ -31,7 +32,7 @@ export default function CatalogDetail() {
       const s = createClient()
       const { data: { user } } = await s.auth.getUser()
       if (!user) {
-        location.href = '/login'
+        location.href = tenantPath('/login', window.location.pathname)
         return
       }
 
