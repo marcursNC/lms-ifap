@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import Link from '../../components/TenantLink'
 import Shell from '../../components/Shell'
 import { createClient } from '../../lib/supabase-browser'
 
@@ -97,7 +97,7 @@ export default function RegistrationSettingsPage() {
                   <span>{organization.registration_enabled ? 'Inscriptions ouvertes' : 'Inscriptions fermées'}</span>
                   <small>{organization.registration_requires_approval ? 'Validation par un administrateur' : 'Approbation automatique'}</small>
                   {organization.registration_enabled && organization.slug && (
-                    <small><Link className="text-link" href={`/employeur/${organization.slug}/inscription`}>Voir le formulaire d’inscription</Link></small>
+                    <small><Link className="text-link" href={`/espace/${organization.slug}/register`}>Voir le formulaire d’inscription</Link></small>
                   )}
                 </div>
                 <div className="registration-settings-controls">
