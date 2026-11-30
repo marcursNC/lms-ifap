@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import Shell from '../../components/Shell'
 import { createClient } from '../../lib/supabase-browser'
 
@@ -38,7 +39,7 @@ export default function RegistrationSettingsPage() {
       }
       const { data, error: queryError } = await supabase
         .from('organizations')
-        .select('id,name,registration_enabled,registration_requires_approval')
+        .select('id,name,slug,registration_enabled,registration_requires_approval')
         .order('name')
       if (!alive) return
       if (queryError) setError("Impossible de charger les paramètres des employeurs.")
@@ -88,6 +89,9 @@ export default function RegistrationSettingsPage() {
                   <b>{organization.name}</b>
                   <span>{organization.registration_enabled ? 'Inscriptions ouvertes' : 'Inscriptions fermées'}</span>
                   <small>{organization.registration_requires_approval ? 'Validation par un administrateur' : 'Approbation automatique'}</small>
+                  {organization.registration_enabled && organization.slug && (
+                    <small><Link className="text-link" href={`/employeur/${organization.slug}/inscription`}>Voir le formulaire d’inscription</Link></small>
+                  )}
                 </div>
                 <div className="registration-settings-controls">
                   <label>
