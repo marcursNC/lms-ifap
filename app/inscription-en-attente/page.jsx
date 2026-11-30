@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../../components/TenantLink'
 
 export default function RegistrationPendingPage() {
   return (
