@@ -16,6 +16,7 @@ test('prefixes internal destinations with the current employer space', () => {
 
 test('does not double-prefix or rewrite external destinations', () => {
   assert.equal(tenantPath('/espace/ifap/login', '/espace/ifap'), '/espace/ifap/login')
+  assert.equal(tenantPath('/espace/autre-employeur/courses', '/espace/ifap'), '/espace/ifap')
   assert.equal(tenantPath('https://example.com', '/espace/ifap'), 'https://example.com')
   assert.equal(tenantPath('/login', '/'), '/login')
 })
