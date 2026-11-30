@@ -89,11 +89,11 @@ insert into storage.objects(bucket_id,name) values
   ('organization-branding','10000000-0000-0000-0000-000000000002/test-logo.png');
 
 select t.chk('admin A : téléverse dans A autorisé','a_admin',
-  $insert into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000002/new-logo.png')$,'ok');
+  $$ into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000002/new-logo.png')$$,'ok');
 select t.chk('admin A : téléverse dans B interdit','a_admin',
-  $insert into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000003/intrusion.png')$,'refus');
+  $$ into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000003/intrusion.png')$$,'refus');
 select t.chk('apprenant A : téléversement interdit','a_learner',
-  $insert into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000002/intrusion.png')$,'refus');
+  $$ into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000002/intrusion.png')$$,'refus');
 select t.chk('admin B : ne lit pas les fichiers de A','b_admin',
   $select 1 from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$,'0');
 select t.chk('admin A : supprime son fichier','a_admin',
