@@ -1,4 +1,5 @@
 'use client'
+import {tenantPath} from '../../lib/tenant-path.mjs'
 import Link from '../../components/TenantLink'
 import {useEffect,useState} from 'react'
 import Shell from '../../components/Shell'
@@ -8,7 +9,7 @@ import {courseStatus,stateFilters,byState} from '../../lib/admin-labels.mjs'
 export default function Courses(){
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[state,setState]=useState('all')
  useEffect(()=>{(async()=>{
-  const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user){location.href='/login';return}
+  const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user){location.href=tenantPath('/login',window.location.pathname);return}
   const {data,error}=await s.from('courses').select('id,title,visibility,status,updated_at,organizations(name)').order('updated_at',{ascending:false})
   if(error)setError(error.message);else setRows(data||[])
   setLoading(false)
