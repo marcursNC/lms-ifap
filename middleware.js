@@ -54,7 +54,11 @@ export async function middleware(request) {
   // Un utilisateur déjà connecté ne peut pas ouvrir l'espace d'un autre employeur.
   // La politique RLS members_select ne lui retourne que ses propres affiliations,
   // sauf s'il est administrateur de plateforme.
-  if (user) {
+  const tenantRelativePath = match[2] || '/'
+  const publicTenantPaths = new Set(['/login', '/register', '/inscription-en-attente', '/auth/callback'])
+
+  // Les pages publiques d'authentification et d'attente restent accessibles avant approbation.
+  if (user && !publicTenantPaths.has(tenantRelativePath)) {
     const { data: memberships, error: membershipError } = await supabase
       .from('organization_members')
       .select('organization_id, role')
