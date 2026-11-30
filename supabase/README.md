@@ -26,14 +26,9 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 `20261129185211_lot2_espace_agent.sql` (lot 2, étape 2 : « Mes employeurs » et évaluation rattachée à l’inscription) : appliquée en production le 30/11/2026. Tests : `tests/run.sh espace_agent`. Retour arrière dans `rollback/`, après retour à la version précédente de l’application.
 
 
-## Inscription autonome multi-employeurs — en préparation
+## Inscription autonome multi-employeurs — en revue
 
-- `20261201090000_inscription_autonome_multi_employeurs.sql` : slug de portail, activation des inscriptions, demandes de rattachement, approbation par l'administrateur employeur et mode automatique optionnel. **Préparée sur une branche, non appliquée en production.**
-- Tests : `tests/inscription.sql`, à exécuter avec `tests/run.sh inscription` sur une base jetable.
-- La migration ajoute une exigence de confirmation de l'adresse e-mail avant la création de la demande. Aucun droit d'administration n'est attribué.
-- Ne pas fusionner ou déployer avant exécution des tests, revue des privilèges/RLS et configuration des URL de redirection Supabase Auth.
-
-
-- `20261201090000_inscription_autonome_multi_employeurs.sql` : préparation de l'inscription autonome multi-employeurs. Génère les slugs des employeurs existants et futurs, ferme les inscriptions par défaut, et encadre les demandes et approbations. **Non appliquée en production.**
-- Tests `tests/inscription.sql` : réussite via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`), incluant l'exposition publique, les valeurs par défaut et le refus d'une adresse non confirmée.
-- Le build Next.js est contrôlé séparément par `.github/workflows/app-build.yml`.
+- `20261201090000_inscription_autonome_multi_employeurs.sql` : slugs des organisations existantes et nouvelles, activation des inscriptions, demandes de rattachement, validation par l'administrateur employeur et mode automatique optionnel. **Préparée sur une branche, non appliquée en production.**
+- Tests `tests/inscription.sql` : réussis via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`), incluant les valeurs par défaut, la visibilité publique, le refus des e-mails non confirmés et le cloisonnement des demandes.
+- Build Next.js : réussi via `.github/workflows/app-build.yml`.
+- Avant merge : revue finale des privilèges/RLS, configuration de l'URL `/auth/callback` dans Supabase Auth et recette de bout en bout en préproduction.
