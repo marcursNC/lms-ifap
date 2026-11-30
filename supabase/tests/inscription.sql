@@ -112,6 +112,32 @@ begin
   end if;
 end $$;
 
+-- Un administrateur d'un autre employeur ne peut pas traiter cette demande.
+select set_config('test.uid','a0000000-0000-0000-0000-000000000023',true);
+set local role authenticated;
+select public.submit_organization_registration(
+ '10000000-0000-0000-0000-000000000021','Chloé','Agent',null,null
+);
+reset role;
+select set_config('test.request_id',(select id::text from public.organization_registration_requests
+where user_id='a0000000-0000-0000-0000-000000000023' and status='pending'),true);
+select set_config('test.uid','a0000000-0000-0000-0000-000000000025',true);
+set local role authenticated;
+do $
+begin
+  begin
+    perform public.review_organization_registration(current_setting('test.request_id')::uuid,true);
+    raise exception 'Un autre employeur ne doit pas pouvoir approuver';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $;
+reset role;
+select set_config('test.uid','a0000000-0000-0000-0000-000000000024',true);
+set local role authenticated;
+select public.review_organization_registration(current_setting('test.request_id')::uuid,false);
+reset role;
+
 -- Un employeur fermé ne peut pas recevoir de demande.
 select set_config('test.uid','a0000000-0000-0000-0000-000000000023',true);
 set local role authenticated;
