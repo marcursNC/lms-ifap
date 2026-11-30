@@ -97,6 +97,7 @@ Deno.serve(async (request: Request) => {
     .select('id')
     .eq('user_id', callerData.user.id)
     .eq('role', 'platform_admin')
+    .eq('is_active', true)
     .limit(1)
     .maybeSingle()
 
