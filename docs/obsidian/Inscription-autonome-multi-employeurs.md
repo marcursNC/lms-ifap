@@ -143,3 +143,65 @@ La recette SQL vérifie qu'un formateur ne peut pas clôturer une affiliation, q
 
 
 **Validation après ajout de la clôture d'affiliation et du transfert de droits :** tests SQL verts sur le dernier commit `2ce7ac2` ; build Next.js et bundle Cloudflare Workers verts sur le même commit. La PR #4 est toujours en brouillon et aucune migration n'a été appliquée à Supabase production.
+
+
+## Chantier suivant — invitations et gestion des comptes
+
+### État constaté au 1er décembre 2026
+
+La gestion des invitations n'est pas à reconstruire : une première implémentation existe dans la PR #2, branche `feat/multi-employer-branding`.
+
+Éléments déjà présents dans cette branche :
+- `supabase/functions/invite-initial-org-admin/index.ts` : invitation du premier administrateur d'un employeur par l'API Auth Admin.
+- `supabase/functions/manage-organization-member/index.ts` : invitation d'un nouveau compte ou rattachement d'un compte existant, attribution du rôle et préparation de la fiche apprenant.
+- `supabase/functions/list-organization-members/index.ts` : lecture des membres et récupération sécurisée de leurs adresses e-mail.
+- `app/admin/members/page.jsx` : interface d'invitation, de rattachement, de changement de rôle et de suspension.
+- Migrations associées : `20261130180000_multi_employer_branding.sql`, `20261130203000_provision_organizations.sql`, `20261130210000_initial_employer_admin.sql`, `20261130220000_manage_organization_members.sql`.
+
+### Dépendances et incompatibilités à traiter
+
+Les PR #2 et #4 sont toutes deux ouvertes en brouillon et partent de `main`. Elles modifient en commun plusieurs fichiers d'authentification et d'interface, notamment :
+- `app/auth/callback/route.js`
+- `app/login/page.jsx`
+- `app/page.jsx`
+- `app/globals.css`
+- `components/Shell.jsx`
+- `components/Icon.jsx`
+- `supabase/README.md`
+
+Les deux modèles d'espace employeur ne sont pas encore unifiés :
+- PR #2 : espace résolu via `organization_sites.slug`, avec branding et état d'activation.
+- PR #4 : `organizations.slug`, `registration_enabled` et `registration_requires_approval`.
+
+La gestion des membres de la PR #2 dépend également de `organization_members.is_active`, des RPC de gestion des rôles et de suspension, et de la protection du dernier administrateur actif. Ces objets ne sont pas apportés par la migration de la PR #4.
+
+Le projet Supabase de production ne déclare actuellement aucune Edge Function déployée. Les fonctions de la PR #2 sont donc du code préparé, pas un service opérationnel en production.
+
+### Décision d'intégration
+
+Ne pas recopier isolément les trois Edge Functions dans la PR #4. Leur modèle de données et leurs redirections de callback doivent d'abord être alignés sur l'architecture multi-employeurs retenue.
+
+Ordre recommandé :
+1. Stabiliser et intégrer l'architecture des espaces employeurs et de leur identité visuelle.
+2. Unifier la résolution du slug et le callback d'authentification avec le parcours d'inscription autonome de la PR #4.
+3. Porter les migrations de gestion des membres (`is_active`, RPC de rôles/suspension, protection du dernier administrateur) dans une migration cohérente, sans rejouer ni écraser les migrations déjà présentes.
+4. Adapter et tester les Edge Functions d'invitation et de liste des membres sur ce schéma unifié.
+5. Ajouter une recette complète : nouvel agent invité, compte existant rattaché, fiche RH préimportée, rôles, suspension locale, dernier administrateur protégé, redirections email.
+6. Déployer les fonctions et migrations uniquement après validation explicite de la préproduction.
+
+### Garde-fous de sécurité
+
+- La clé `service_role` / secret Supabase reste exclusivement côté serveur dans les Edge Functions.
+- Chaque fonction vérifie le JWT réel avec `auth.getUser(token)`, puis vérifie les droits dans `organization_members` côté serveur.
+- Un administrateur employeur ne peut jamais attribuer le rôle `platform_admin`.
+- Une suspension est locale à l'employeur ; elle ne désactive pas le compte Auth global.
+- Les opérations de provisionnement doivent gérer les échecs partiels et les invitations concurrentes sans laisser de compte ou d'affiliation orphelins.
+- Les redirections d'invitation doivent respecter le portail employeur et une liste d'URL autorisées dans Supabase Auth.
+
+### État des branches au constat
+
+- PR #2 — `feat/multi-employer-branding` : brouillon ouvert, 47 fichiers modifiés, non fusionnable à l'état constaté.
+- PR #4 — `feat/auto-inscription-multi-employeurs-clean` : brouillon ouvert, 23 fichiers modifiés, fusionnable à l'état constaté.
+- Aucune migration de la PR #4 appliquée en production.
+- Aucune Edge Function déployée en production.
+- Aucun déploiement ni changement de configuration Auth effectué pendant cette étape.
