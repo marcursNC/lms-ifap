@@ -39,13 +39,13 @@ create table public.organization_branding (
   constraint organization_branding_logo_path check (
     logo_path is null or (
       split_part(logo_path, '/', 1) = organization_id::text
-      and logo_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.(png|jpg|jpeg|webp)$'
+      and logo_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]+\.(png|jpg|jpeg|webp)$'
     )
   ),
   constraint organization_branding_background_path check (
     background_path is null or (
       split_part(background_path, '/', 1) = organization_id::text
-      and background_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.(png|jpg|jpeg|webp)$'
+      and background_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]+\.(png|jpg|jpeg|webp)$'
     )
   )
 );
