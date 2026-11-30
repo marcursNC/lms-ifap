@@ -101,8 +101,11 @@ select t.chk('admin A : supprime son fichier','a_admin',
 
 
 -- Le provisionnement est atomique et réservé à l'administration centrale.
-select t.chk('admin plateforme : provisionnement autorisé','ifap_admin',
-  $$select public.provision_organization('T Employeur provisionné','collectivite','t-employeur-provisionne','T Provisionné')$$,'1');
+-- Appel réussi hors de t.chk : ce helper annule volontairement les effets de bord.
+select set_config('test.uid','a0000000-0000-0000-0000-000000000001',true);
+set local role authenticated;
+select public.provision_organization('T Employeur provisionné','collectivite','t-employeur-provisionne','T Provisionné');
+reset role;
 select t.chk('admin organisation : provisionnement interdit','a_admin',
   $$select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$$,'refus');
 select t.chk('provisionnement : espace URL initialisé','ifap_admin',
