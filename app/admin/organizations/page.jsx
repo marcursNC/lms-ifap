@@ -21,6 +21,7 @@ export default function OrganizationAdministration() {
   const [slug, setSlug] = useState('')
   const [kind, setKind] = useState('collectivite')
   const [displayName, setDisplayName] = useState('')
+  const [displayNameTouched, setDisplayNameTouched] = useState(false)
   const [slugTouched, setSlugTouched] = useState(false)
   const [loading, setLoading] = useState(true)
   const [authorized, setAuthorized] = useState(false)
@@ -74,7 +75,7 @@ export default function OrganizationAdministration() {
 
   function updateName(value) {
     setName(value)
-    if (!displayName) setDisplayName(value)
+    if (!displayNameTouched) setDisplayName(value)
     if (!slugTouched) setSlug(slugify(value))
   }
 
@@ -95,6 +96,7 @@ export default function OrganizationAdministration() {
       setName('')
       setSlug('')
       setDisplayName('')
+      setDisplayNameTouched(false)
       setKind('collectivite')
       setSlugTouched(false)
       await load()
@@ -152,7 +154,7 @@ export default function OrganizationAdministration() {
             <span className="muted small">URL : /espace/{slug || 'votre-espace'}</span>
           </label>
           <label>Nom affiché dans la plateforme
-            <input maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="Nom public de l’espace"/>
+            <input maxLength={100} value={displayName} onChange={e => { setDisplayName(e.target.value); setDisplayNameTouched(true) }} placeholder="Nom public de l’espace"/>
           </label>
           <div className="form-actions">
             <button className="btn" type="submit" disabled={busy || !name.trim() || !slug.trim()}>
