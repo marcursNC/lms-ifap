@@ -5,13 +5,13 @@ import { safeNextPath } from '../../../lib/server-security.mjs'
 export async function GET(request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
-  const safeNext = safeNextPath(requestUrl.searchParams.get('next') || '/', requestUrl.origin)
+  let destination = safeNextPath(requestUrl.searchParams.get('next') || '/', requestUrl.origin)
 
   if (!code) {
     return NextResponse.redirect(new URL('/login?error=missing_auth_code', requestUrl.origin))
   }
 
-  const response = NextResponse.redirect(new URL(safeNext, requestUrl.origin))
+  const response = NextResponse.redirect(new URL(destination, requestUrl.origin))
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -34,5 +34,26 @@ export async function GET(request) {
     return NextResponse.redirect(new URL('/login?error=auth_callback', requestUrl.origin))
   }
 
+  // Les métadonnées ne servent qu'à transporter le formulaire jusqu'à la confirmation.
+  // La fonction SQL vérifie à nouveau l'utilisateur, l'employeur et les droits.
+  const { data: { user } } = await supabase.auth.getUser()
+  const metadata = user?.user_metadata || {}
+  if (metadata.organization_id && metadata.first_name && metadata.last_name) {
+    const { data: status, error: registrationError } = await supabase.rpc('submit_organization_registration', {
+      p_organization_id: metadata.organization_id,
+      p_first_name: metadata.first_name,
+      p_last_name: metadata.last_name,
+      p_job_title: metadata.job_title || null,
+      p_department: metadata.department || null,
+    })
+
+    if (registrationError) {
+      destination = '/login?error=registration'
+    } else {
+      destination = status === 'approved' ? '/learner' : '/inscription-en-attente'
+    }
+  }
+
+  response.headers.set('Location', new URL(destination, requestUrl.origin).toString())
   return response
 }
