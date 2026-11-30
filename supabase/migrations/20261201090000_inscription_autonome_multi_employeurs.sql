@@ -276,3 +276,44 @@ end;
 $$;
 revoke all on function public.review_organization_registration(uuid, boolean) from public, anon;
 grant execute on function public.review_organization_registration(uuid, boolean) to authenticated;
+
+-- Paramétrage autonome de l'ouverture des inscriptions par les administrateurs habilités.
+create function public.update_organization_registration_settings(
+  p_organization_id uuid,
+  p_registration_enabled boolean,
+  p_registration_requires_approval boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+begin
+  if v_user is null then
+    raise exception 'authentication_required' using errcode = '42501';
+  end if;
+
+  if not (
+    app_private.is_platform_admin()
+    or app_private.is_org_member(
+      p_organization_id,
+      array['org_admin', 'platform_admin']::public.member_role[]
+    )
+  ) then
+    raise exception 'Action non autorisée' using errcode = '42501';
+  end if;
+
+  update public.organizations
+  set registration_enabled = p_registration_enabled,
+      registration_requires_approval = p_registration_requires_approval
+  where id = p_organization_id;
+
+  if not found then
+    raise exception 'Organisation introuvable';
+  end if;
+end;
+$$;
+revoke all on function public.update_organization_registration_settings(uuid, boolean, boolean) from public, anon;
+grant execute on function public.update_organization_registration_settings(uuid, boolean, boolean) to authenticated;
