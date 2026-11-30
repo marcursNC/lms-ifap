@@ -128,10 +128,15 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Administration centrale `/admin/organizations` ajoutée : liste des employeurs, création atomique d'un espace (organisation + slug + branding initial), activation et suspension.
 - Fonction SQL `provision_organization` en `SECURITY INVOKER`, limitée à `platform_admin` et soumise aux politiques RLS existantes ; tests de refus pour un administrateur d'organisation et de création complète.
 - Tests SQL de la migration, de l'isolation Storage, de la désignation atomique du premier administrateur et tests unitaires du helper d'URL ajoutés.
+- Migration `20261130210000_initial_employer_admin.sql` ajoutée : marqueur d'affectation initiale, RPC atomique réservé à `service_role` et droits explicites pour l'Edge Function.
+- Edge Function `invite-initial-org-admin` ajoutée : vérification du JWT et du rôle plateforme, invitation d'un nouveau compte ou rattachement d'un compte existant, renvoi de confirmation si le compte existant n'est pas confirmé.
+- Interface centrale enrichie : désignation du premier administrateur depuis la fiche de l'employeur, état « à désigner / désigné » et retour des erreurs d'invitation.
 - Tests du helper d'URL : 3 tests / 7 assertions réussis sous Node.js 22.
-- Suite SQL (migration, RLS et isolation Storage) réussie sur PostgreSQL 17 dans GitHub Actions ; la suite échoue explicitement si une assertion échoue.
-- Build de production Next.js réussi dans GitHub Actions sur le commit applicatif `18a8a6a` ; le commit suivant ne modifie que cette documentation.
-- La migration n'est pas encore appliquée au projet Supabase et aucun déploiement Cloudflare n'a été effectué.
+- Suite PostgreSQL 17 réussie : migrations, tests RLS/Storage, provisionnement, désignation atomique, refus d'une seconde désignation et privilèges du rôle technique.
+- Vérification TypeScript/Deno de l'Edge Function réussie.
+- Installation des dépendances et build Next.js réussis dans GitHub Actions (pnpm) sur le commit `ae1dea75336e368ccb33155973707070335c50b4`.
+- Tests d'intégration réels de l'email non encore réalisés : la fonction Edge n'est pas déployée et dépend de `LMS_PUBLIC_URL`, des URL de redirection Auth et du SMTP.
+- Les migrations ne sont pas appliquées au projet Supabase de production ; aucun déploiement Cloudflare n'a été effectué.
 
 ## Vérifications obligatoires avant mise en production
 
