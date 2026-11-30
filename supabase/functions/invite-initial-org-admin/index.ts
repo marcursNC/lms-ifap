@@ -117,7 +117,7 @@ Deno.serve(async (request: Request) => {
   const redirectTo = new URL(`/espace/${site.slug}/auth/callback`, appUrl.origin)
   redirectTo.searchParams.set('next', '/')
 
-  let invitedUser = null
+  let invitedUser: { id: string; email?: string } | null = null
   let createdByInvitation = false
   const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: redirectTo.toString(),
@@ -130,12 +130,15 @@ Deno.serve(async (request: Request) => {
     try {
       invitedUser = await findUserByEmail(admin, email)
     } catch (error) {
-      return json({ error: error.message || 'Impossible de retrouver le compte existant.' }, 500)
+      const message = error instanceof Error ? error.message : String(error)
+      return json({ error: message || 'Impossible de retrouver le compte existant.' }, 500)
     }
     if (!invitedUser) return json({ error: 'Cette adresse existe déjà dans Auth, mais le compte est introuvable via la pagination. Contactez l’administration technique.' }, 409)
   } else {
     return json({ error: inviteError?.message || 'L’invitation email a échoué.' }, 400)
   }
+
+  if (!invitedUser) return json({ error: 'Le compte Auth n’a pas pu être déterminé.' }, 500)
 
   const { error: assignError } = await admin.rpc('assign_initial_organization_admin', {
     p_organization_id: organizationId,
