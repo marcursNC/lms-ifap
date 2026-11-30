@@ -126,7 +126,7 @@ Deno.serve(async (request: Request) => {
   const redirectTo = new URL(`/espace/${site.slug}/auth/callback`, appUrl.origin)
   redirectTo.searchParams.set('next', '/')
 
-  let invitedUser: { id: string; email?: string } | null = null
+  let invitedUser: { id: string; email?: string; email_confirmed_at?: string | null } | null = null
   let createdByInvitation = false
   const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: redirectTo.toString(),
@@ -149,6 +149,17 @@ Deno.serve(async (request: Request) => {
 
   if (!invitedUser) return json({ error: 'Le compte Auth n’a pas pu être déterminé.' }, 500)
 
+  let verificationSent = false
+  if (!createdByInvitation && !invitedUser.email_confirmed_at) {
+    const { error: resendError } = await admin.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: redirectTo.toString() },
+    })
+    if (resendError) return json({ error: `Le compte existe mais le mail de confirmation n’a pas pu être renvoyé : ${resendError.message}` }, 400)
+    verificationSent = true
+  }
+
   const { error: assignError } = await admin.rpc('assign_initial_organization_admin', {
     p_organization_id: organizationId,
     p_user_id: invitedUser.id,
@@ -165,8 +176,11 @@ Deno.serve(async (request: Request) => {
     success: true,
     email,
     invited: createdByInvitation,
+    verification_sent: verificationSent,
     message: createdByInvitation
       ? 'Invitation envoyée. Le premier administrateur pourra définir son mot de passe depuis le lien reçu.'
-      : 'Le compte existant a été rattaché comme administrateur. Il peut se connecter avec ses identifiants habituels.',
+      : verificationSent
+        ? 'Le compte existant a été rattaché. Un mail de confirmation vient de lui être renvoyé.'
+        : 'Le compte existant a été rattaché comme administrateur. Il peut se connecter avec ses identifiants habituels.',
   })
 })
