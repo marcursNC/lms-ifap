@@ -24,3 +24,11 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 `20261129181619_lot2_fondations.sql` (lot 2, étape 1 : périodes chez un employeur) : appliquée en production le 30/11/2026. Tests : `tests/run.sh rattachements`. Retour arrière dans `rollback/`, refusé dès qu’une période est fermée.
 
 `20261129185211_lot2_espace_agent.sql` (lot 2, étape 2 : « Mes employeurs » et évaluation rattachée à l’inscription) : appliquée en production le 30/11/2026. Tests : `tests/run.sh espace_agent`. Retour arrière dans `rollback/`, après retour à la version précédente de l’application.
+
+
+## Inscription autonome multi-employeurs — en préparation
+
+- `20261201090000_inscription_autonome_multi_employeurs.sql` : slug de portail, activation des inscriptions, demandes de rattachement, approbation par l'administrateur employeur et mode automatique optionnel. **Préparée sur une branche, non appliquée en production.**
+- Tests : `tests/inscription.sql`, à exécuter avec `tests/run.sh inscription` sur une base jetable.
+- La migration ajoute une exigence de confirmation de l'adresse e-mail avant la création de la demande. Aucun droit d'administration n'est attribué.
+- Ne pas fusionner ou déployer avant exécution des tests, revue des privilèges/RLS et configuration des URL de redirection Supabase Auth.
