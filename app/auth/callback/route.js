@@ -48,7 +48,7 @@ export async function GET(request) {
     })
 
     if (registrationError) {
-      destination = '/login?error=registration'
+      destination = '/register?error=registration'
     } else {
       destination = status === 'approved' ? '/learner' : '/inscription-en-attente'
     }
