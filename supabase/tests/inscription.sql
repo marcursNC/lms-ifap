@@ -2,13 +2,13 @@
 \set ON_ERROR_STOP 1
 begin;
 
-insert into auth.users(id,email) values
- ('a0000000-0000-0000-0000-000000000021','agent1@example.test'),
- ('a0000000-0000-0000-0000-000000000022','agent2@example.test'),
- ('a0000000-0000-0000-0000-000000000023','agent3@example.test'),
- ('a0000000-0000-0000-0000-000000000024','admin1@example.test'),
- ('a0000000-0000-0000-0000-000000000025','admin2@example.test'),
- ('a0000000-0000-0000-0000-000000000026','trainer@example.test');
+insert into auth.users(id,email,email_confirmed_at) values
+ ('a0000000-0000-0000-0000-000000000021','agent1@example.test',now()),
+ ('a0000000-0000-0000-0000-000000000022','agent2@example.test',now()),
+ ('a0000000-0000-0000-0000-000000000023','agent3@example.test',now()),
+ ('a0000000-0000-0000-0000-000000000024','admin1@example.test',now()),
+ ('a0000000-0000-0000-0000-000000000025','admin2@example.test',now()),
+ ('a0000000-0000-0000-0000-000000000026','trainer@example.test',now());
 
 insert into public.organizations(id,name,kind,slug,registration_enabled,registration_requires_approval) values
  ('10000000-0000-0000-0000-000000000021','Employeur test A','collectivite','employeur-test-a',true,true),
