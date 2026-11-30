@@ -14,7 +14,29 @@ export default function RegistrationSettingsPage() {
   useEffect(() => {
     let alive = true
     async function load() {
-      const { data, error: queryError } = await createClient()
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        if (alive) {
+          setError('Connectez-vous pour accéder à ces paramètres.')
+          setLoading(false)
+        }
+        return
+      }
+      const { data: memberships, error: membershipError } = await supabase
+        .from('organization_members')
+        .select('role')
+        .eq('user_id', user.id)
+      if (!alive) return
+      const canManage = !membershipError && (memberships || []).some(item =>
+        ['org_admin', 'platform_admin'].includes(item.role)
+      )
+      if (!canManage) {
+        setError("Seuls les administrateurs peuvent accéder à ces paramètres.")
+        setLoading(false)
+        return
+      }
+      const { data, error: queryError } = await supabase
         .from('organizations')
         .select('id,name,registration_enabled,registration_requires_approval')
         .order('name')
