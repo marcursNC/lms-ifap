@@ -1,6 +1,7 @@
 'use client'
+import {tenantPath} from '../../lib/tenant-path.mjs'
 
-import Link from 'next/link'
+import Link from '../../components/TenantLink'
 import { useEffect, useMemo, useState } from 'react'
 import Shell from '../../components/Shell'
 import { CoverImage, useCoverUrls } from '../../components/CourseCover'
@@ -24,7 +25,7 @@ export default function LearnerHome() {
     ;(async () => {
       const s = createClient()
       const { data: { user } } = await s.auth.getUser()
-      if (!user) { location.href = '/login'; return }
+      if (!user) { location.href = tenantPath('/login', window.location.pathname); return }
 
       const { data: p, error: pe } = await s.rpc('my_affiliations')
       const usable = usablePeriods(p || [])
