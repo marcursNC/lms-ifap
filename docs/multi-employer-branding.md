@@ -7,7 +7,7 @@ La LMS IFAP devient une plateforme mutualisée multi-organisations. Chaque emplo
 Convention d'URL retenue :
 - `/espace/ifap`
 - `/espace/province-sud`
-- `/espace/commune-demo`
+- `/espace/collectivite-demo` (collectivité de démonstration déjà présente dans la base)
 
 Le préfixe `/espace/` évite les collisions avec les routes applicatives existantes (`/login`, `/courses`, `/learner`, `/catalog`, etc.).
 
