@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Shell from '../../../components/Shell'
 import { createClient } from '../../../lib/supabase-browser'
-import { tenantSlugFromPath } from '../../../lib/tenant-path.mjs'
+import { tenantPath, tenantSlugFromPath } from '../../../lib/tenant-path.mjs'
 
 const BUCKET = 'organization-branding'
 const MAX_BYTES = 3 * 1024 * 1024
@@ -43,7 +43,7 @@ export default function BrandingSettings() {
 
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
-        window.location.href = '/login'
+        window.location.href = tenantPath('/login', window.location.pathname)
         return
       }
 
