@@ -18,7 +18,7 @@ insert into public.organizations(id,name,kind,slug,registration_enabled,registra
 -- Les nouveaux employeurs reçoivent un slug, et restent fermés par défaut.
 insert into public.organizations(id,name,kind) values
  ('10000000-0000-0000-0000-000000000024','Nouvel employeur','collectivite');
-do $
+do $$
 begin
   if not exists (
     select 1 from public.organizations
@@ -27,7 +27,28 @@ begin
       and registration_enabled = false
       and registration_requires_approval = true
   ) then raise exception 'Un nouvel employeur doit recevoir un slug et rester fermé par défaut'; end if;
+end $$;
+
+-- La vue publique ne révèle que les employeurs ayant explicitement ouvert les inscriptions.
+set local role anon;
+do $
+begin
+  if exists (select 1 from public.registration_organizations where slug = 'employeur-ferme') then
+    raise exception 'Un employeur fermé ne doit pas apparaître dans la vue publique';
+  end if;
+  if not exists (select 1 from public.registration_organizations where slug = 'employeur-test-a') then
+    raise exception 'Un employeur ouvert doit apparaître dans la vue publique';
+  end if;
+  begin
+    perform public.submit_organization_registration(
+      '10000000-0000-0000-0000-000000000021','Anonyme','Test',null,null
+    );
+    raise exception 'Une personne anonyme ne doit pas pouvoir soumettre une demande';
+  exception when insufficient_privilege then
+    null;
+  end;
 end $;
+reset role;
 
 insert into public.organization_members(organization_id,user_id,role) values
  ('10000000-0000-0000-0000-000000000021','a0000000-0000-0000-0000-000000000024','org_admin'),
@@ -42,7 +63,7 @@ select public.submit_organization_registration(
 );
 
 -- Une demande en attente ne peut pas être présentée comme une demande pour un autre employeur.
-do $
+do $$
 begin
   begin
     perform public.submit_organization_registration(
@@ -52,7 +73,7 @@ begin
   exception when raise_exception then
     if sqlerrm = 'Une demande en attente auprès d''un autre employeur doit être signalée' then raise; end if;
   end;
-end $;
+end $$;
 reset role;
 
 do $$
