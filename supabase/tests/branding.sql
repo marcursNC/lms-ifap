@@ -115,9 +115,9 @@ reset role;
 select t.chk('admin organisation : provisionnement interdit','a_admin',
   $$select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$$,'refus');
 select t.chk('provisionnement : espace URL initialisé','ifap_admin',
-  $select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$,'1');
+  $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$q$,'1');
 select t.chk('provisionnement : slug unique synchronisé','ifap_admin',
-  $select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and o.slug=s.slug$,'1');
+  $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and o.slug=s.slug$q$,'1');
 select t.chk('provisionnement : branding initialisé','ifap_admin',
   $$select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$$,'1');
 
