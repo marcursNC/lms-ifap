@@ -6,13 +6,6 @@ on:
       - 'supabase/**'
       - 'tests/tenant-path.test.mjs'
       - '.github/workflows/multi-employer-tests.yml'
-  push:
-    branches:
-      - feat/multi-employer-branding
-    paths:
-      - 'supabase/**'
-      - 'tests/tenant-path.test.mjs'
-      - '.github/workflows/multi-employer-tests.yml'
 
 jobs:
   validate:
