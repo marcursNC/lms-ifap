@@ -101,6 +101,7 @@ as $$
 declare
   r public.organization_registration_requests;
   v_learner uuid;
+  v_matching_profiles integer;
 begin
   select * into r
   from public.organization_registration_requests
@@ -118,16 +119,55 @@ begin
     raise exception 'Ce compte possède déjà un rattachement employeur actif';
   end if;
 
-  insert into public.learners (
-    organization_id, first_name, last_name, email, job_title, department, is_active
-  )
-  values (
-    r.organization_id, r.first_name, r.last_name, r.email, r.job_title, r.department, true
-  )
-  returning id into v_learner;
+  -- Un employeur peut avoir précréé une fiche (import RH) avant que l'agent crée son compte.
+  -- Le rattachement confirmé par e-mail réutilise cette fiche au lieu d'en créer une seconde.
+  perform pg_advisory_xact_lock(hashtext(r.organization_id::text || ':' || lower(r.email)));
+  select count(*) into v_matching_profiles
+  from public.learners
+  where organization_id = r.organization_id
+    and lower(email) = lower(r.email)
+    and ended_on is null
+    and user_id is null
+    and is_active;
 
-  -- Le déclencheur existant attache le compte à l'agent créé pour la fiche.
-  update public.learners set user_id = r.user_id where id = v_learner;
+  if v_matching_profiles > 1 then
+    raise exception 'Plusieurs fiches actives correspondent à cette adresse e-mail : intervention administrateur requise';
+  end if;
+
+  if exists (
+    select 1 from public.learners
+    where organization_id = r.organization_id
+      and lower(email) = lower(r.email)
+      and ended_on is null
+      and user_id is not null
+      and user_id <> r.user_id
+  ) then
+    raise exception 'Cette adresse e-mail est déjà rattachée à un autre compte dans cet employeur';
+  end if;
+
+  if v_matching_profiles = 1 then
+    select id into v_learner
+    from public.learners
+    where organization_id = r.organization_id
+      and lower(email) = lower(r.email)
+      and ended_on is null
+      and user_id is null
+      and is_active
+    for update;
+
+    update public.learners set user_id = r.user_id where id = v_learner;
+  else
+    insert into public.learners (
+      organization_id, first_name, last_name, email, job_title, department, is_active
+    )
+    values (
+      r.organization_id, r.first_name, r.last_name, r.email, r.job_title, r.department, true
+    )
+    returning id into v_learner;
+
+    -- Le déclencheur existant attache le compte à l'agent créé pour la fiche.
+    update public.learners set user_id = r.user_id where id = v_learner;
+  end if;
 
   insert into public.organization_members (organization_id, user_id, role)
   values (r.organization_id, r.user_id, 'learner'::public.member_role)
