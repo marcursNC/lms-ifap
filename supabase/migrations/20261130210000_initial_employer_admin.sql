@@ -25,11 +25,6 @@ begin
       using errcode = '22023';
   end if;
 
-  if not exists (select 1 from auth.users where id = p_user_id) then
-    raise exception 'Compte utilisateur introuvable.'
-      using errcode = 'P0002';
-  end if;
-
   -- Le marqueur et l'affiliation sont écrits dans la même transaction.
   update public.organization_sites
      set initial_admin_assigned_at = now(),
