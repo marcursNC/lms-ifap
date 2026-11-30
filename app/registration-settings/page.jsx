@@ -26,8 +26,9 @@ export default function RegistrationSettingsPage() {
       }
       const { data: memberships, error: membershipError } = await supabase
         .from('organization_members')
-        .select('role')
+        .select('role,is_active')
         .eq('user_id', user.id)
+        .eq('is_active', true)
       if (!alive) return
       const canManage = !membershipError && (memberships || []).some(item =>
         ['org_admin', 'platform_admin'].includes(item.role)
