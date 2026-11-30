@@ -46,6 +46,7 @@ L'agent crée son identité avec Supabase Auth (adresse e-mail et mot de passe),
 - `/employeur/[slug]/inscription` : formulaire préconfiguré pour un employeur.
 - `/inscription-en-attente` : confirmation de la demande.
 - `/inscriptions` : file de demandes pour les administrateurs autorisés.
+- `/registration-settings` : ouverture/fermeture et choix du mode de validation par employeur.
 
 ## Déploiement et vérifications
 
@@ -64,7 +65,7 @@ La migration associée doit être rejouée sur une base de test jetable avant to
 
 ## Validation automatisée
 
-Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute la suite SQL `inscription` sur un conteneur PostgreSQL jetable lors des pull requests touchant `supabase/**`. Cette validation ne nécessite pas de branche Supabase payante et n'utilise pas la base de production. Les tests SQL enrichis ont réussi sur PostgreSQL 16 jetable (GitHub Actions, commit de migration `aed890a`). Ils couvrent les slugs des nouveaux employeurs, les valeurs par défaut, la visibilité publique, l'absence de confirmation e-mail, les demandes concurrentes entre employeurs, les droits des administrateurs et les rattachements. Le build Next.js a également réussi (GitHub Actions).
+Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute la suite SQL `inscription` sur un conteneur PostgreSQL jetable lors des pull requests touchant `supabase/**`. Cette validation ne nécessite pas de branche Supabase payante et n'utilise pas la base de production. Les tests SQL enrichis ont réussi sur PostgreSQL 16 jetable (GitHub Actions). Ils couvrent les slugs des nouveaux employeurs, les valeurs par défaut, la visibilité publique, l'absence de confirmation e-mail, les demandes concurrentes entre employeurs, les droits des administrateurs et les rattachements. Le build Next.js a également réussi (GitHub Actions).
 
 
 ## Revue de sécurité (état de production)
@@ -72,3 +73,6 @@ Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute
 La revue Supabase a été lancée sur la base de production avant application de cette migration. Elle signale des avertissements préexistants : une fonction publique SECURITY DEFINER exécutable par anon (`verify_attestation`), 20 fonctions SECURITY DEFINER exécutables par authenticated et la protection contre les mots de passe compromis désactivée. Ces constats ne portent pas sur les deux nouvelles RPC, qui ne sont pas encore en production. Ils devront faire l'objet d'une revue séparée ; ne pas les corriger dans cette migration sans analyse de leurs usages.
 
 La migration ajoute aussi un déclencheur qui attribue un slug aux organisations créées après son application. Les inscriptions restent désactivées par défaut.
+
+
+Le paramétrage est désormais disponible dans l'interface administrateur via `/registration-settings`. La RPC `update_organization_registration_settings` limite la modification à l'administrateur de l'employeur concerné ou à l'administrateur IFAP.
