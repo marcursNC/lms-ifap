@@ -68,9 +68,10 @@ L'inscription autonome est désactivée par défaut pour toutes les organisation
 - [x] File de validation des demandes
 - [x] Migration SQL préparée
 - [x] Tests SQL préparés
-- [ ] Exécution de la suite SQL sur une base jetable
+- [x] Exécution de la suite SQL sur PostgreSQL 16 jetable (GitHub Actions)
 - [ ] Revue des Security Advisors Supabase après migration
 - [ ] Configuration des URL de redirection Supabase Auth
+- [x] Build Next.js vérifié par GitHub Actions
 - [ ] Déploiement de préproduction et tests avec comptes réels
 - [ ] Déploiement production
 - [ ] Routage des domaines personnalisés et charte graphique par employeur
@@ -89,3 +90,6 @@ L'inscription autonome est désactivée par défaut pour toutes les organisation
 - Les tests couvrent aussi la visibilité de la vue publique et l'interdiction d'appeler la RPC en anonyme.
 - Workflows GitHub Actions : `.github/workflows/supabase-sql-tests.yml` et `.github/workflows/app-build.yml`.
 - La revue des Security Advisors faite sur la production est un état de référence pré-migration : elle remonte des avertissements sur des fonctions SECURITY DEFINER déjà présentes et sur la protection contre les mots de passe compromis. Elle ne valide pas les nouvelles fonctions, qui ne sont pas appliquées en production.
+
+
+**Dernière validation automatisée :** tests SQL réussis sur le commit `aed890a` ; build Next.js réussi sur le même état applicatif. La base de production n'a pas reçu la migration.
