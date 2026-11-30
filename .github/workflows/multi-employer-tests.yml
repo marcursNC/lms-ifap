@@ -66,7 +66,7 @@ jobs:
           supabase/tests/run.sh branding
 
       - name: Install LMS dependencies
-        run: npm install --no-package-lock --no-audit --no-fund
+        run: npm install --no-package-lock --no-audit --no-fund --legacy-peer-deps
 
       - name: Build Next.js application
         env:
