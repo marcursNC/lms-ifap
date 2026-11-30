@@ -87,8 +87,10 @@ select t.chk('admin A : slug non modifiable','a_admin',
   $q$select public.update_organization_site('10000000-0000-0000-0000-000000000002','nouveau-slug',null)$q$,'refus');
 select t.chk('admin IFAP plateforme : slug modifiable','ifap_admin',
   $q$select public.update_organization_site('10000000-0000-0000-0000-000000000001','t-ifap-modifie',null)$q$,'ok');
-select t.chk('slug modifié : synchronisé dans organizations','ifap_admin',
-  $q$select 1 from public.organizations o join public.organization_sites s on s.organization_id=o.id where s.organization_id='10000000-0000-0000-0000-000000000001' and o.slug=s.slug and o.slug='t-ifap-modifie'$q$,'1');
+select t.chk('slug du portail modifié','systeme',
+  $select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$,'1');
+select t.chk('slug organisation synchronisé','systeme',
+  $select 1 from public.organizations where id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$,'1');
 
 -- Un espace désactivé ne doit plus exposer ses métadonnées au public.
 update public.organization_sites set is_active=false
