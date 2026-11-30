@@ -85,8 +85,11 @@ select t.chk('admin IFAP : lit sa configuration URL','ifap_admin',
 -- Seule la plateforme peut modifier les slugs et l'activation.
 select t.chk('admin A : slug non modifiable','a_admin',
   $q$select public.update_organization_site('10000000-0000-0000-0000-000000000002','nouveau-slug',null)$q$,'refus');
-select t.chk('admin IFAP plateforme : slug modifiable','ifap_admin',
-  $q$select public.update_organization_site('10000000-0000-0000-0000-000000000001','t-ifap-modifie',null)$q$,'ok');
+-- Cette mutation doit survivre au contrôle ; elle est donc exécutée hors de t.chk (qui annule ses sous-transactions).
+select set_config('test.uid','a0000000-0000-0000-0000-000000000001',true);
+set local role authenticated;
+select public.update_organization_site('10000000-0000-0000-0000-000000000001','t-ifap-modifie',null);
+reset role;
 select t.chk('slug du portail modifié','systeme',
   $q$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$q$,'1');
 select t.chk('slug organisation synchronisé','systeme',
