@@ -76,3 +76,17 @@ La migration ajoute aussi un déclencheur qui attribue un slug aux organisations
 
 
 Le paramétrage est désormais disponible dans l'interface administrateur via `/registration-settings`. La RPC `update_organization_registration_settings` limite la modification à l'administrateur de l'employeur concerné ou à l'administrateur IFAP.
+
+
+## Gestion des agents et import RH
+
+La page `/learners` devient l'annuaire de gestion des agents par employeur :
+- recherche par nom, e-mail, matricule, fonction et service ;
+- création et modification d'une fiche employeur ;
+- activation/désactivation d'une fiche sans supprimer l'historique ;
+- import CSV (séparateur virgule ou point-virgule), modèle téléchargeable, contrôle des doublons et rapport de lignes rejetées ;
+- limite de 2 Mo et 1 000 lignes par import.
+
+L'import crée des **fiches agents**, pas des comptes de connexion Supabase Auth. L'agent peut ensuite créer son compte depuis le formulaire d'inscription autonome. Après confirmation de son e-mail, la fonction d'activation réutilise sa fiche RH préexistante si l'adresse correspond exactement dans le même employeur. En cas de plusieurs fiches correspondantes ou d'une adresse déjà liée à un autre compte, l'opération est bloquée et nécessite une vérification administrative.
+
+Les fiches désactivées ne sont pas supprimées. La désactivation suspend l'accès aux formations de cette affiliation, sans supprimer le compte de connexion ni l'historique. Le changement d'adresse e-mail est verrouillé depuis la fiche lorsque le compte est déjà lié : l'e-mail d'authentification doit être changé dans le parcours Auth.
