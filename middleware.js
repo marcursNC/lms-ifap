@@ -27,7 +27,7 @@ export async function middleware(request) {
   )
 
   // Rafraîchit la session avant toute lecture protégée par RLS.
-  await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
 
   const match = request.nextUrl.pathname.match(/^\/espace\/([a-z0-9-]+)(\/.*)?$/i)
   if (!match) return response
@@ -49,6 +49,30 @@ export async function middleware(request) {
     const missing = new NextResponse('Cet espace de formation est introuvable ou désactivé.', { status: 404 })
     response.cookies.getAll().forEach(cookie => missing.cookies.set(cookie))
     return missing
+  }
+
+  // Un utilisateur déjà connecté ne peut pas ouvrir l'espace d'un autre employeur.
+  // La politique RLS members_select ne lui retourne que ses propres affiliations,
+  // sauf s'il est administrateur de plateforme.
+  if (user) {
+    const { data: memberships, error: membershipError } = await supabase
+      .from('organization_members')
+      .select('organization_id, role')
+      .eq('user_id', user.id)
+
+    if (membershipError) {
+      const unavailable = new NextResponse('Impossible de vérifier vos droits sur cet espace.', { status: 503 })
+      response.cookies.getAll().forEach(cookie => unavailable.cookies.set(cookie))
+      return unavailable
+    }
+
+    const memberOfSpace = (memberships || []).some(row => row.organization_id === site.organization_id)
+    const platformAdmin = (memberships || []).some(row => row.role === 'platform_admin')
+    if (!memberOfSpace && !platformAdmin) {
+      const forbidden = new NextResponse('Votre compte ne dispose pas d’un accès à cet espace de formation.', { status: 403 })
+      response.cookies.getAll().forEach(cookie => forbidden.cookies.set(cookie))
+      return forbidden
+    }
   }
 
   requestHeaders.set('x-lms-organization-id', site.organization_id)
