@@ -1,14 +1,20 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { safeNextPath } from '../../../lib/server-security.mjs'
+import { tenantPath } from '../../../lib/tenant-path.mjs'
 
 export async function GET(request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
-  let destination = safeNextPath(requestUrl.searchParams.get('next') || '/', requestUrl.origin)
+  let tenantSlug = request.headers.get('x-lms-organization-slug')
+  let tenantBase = tenantSlug ? `/espace/${tenantSlug}` : '/'
+  let destination = tenantPath(
+    safeNextPath(requestUrl.searchParams.get('next') || '/', requestUrl.origin),
+    tenantBase
+  )
 
   if (!code) {
-    return NextResponse.redirect(new URL('/login?error=missing_auth_code', requestUrl.origin))
+    return NextResponse.redirect(new URL(tenantPath('/login?error=missing_auth_code', tenantBase), requestUrl.origin))
   }
 
   const response = NextResponse.redirect(new URL(destination, requestUrl.origin))
@@ -31,11 +37,11 @@ export async function GET(request) {
 
   const { error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) {
-    return NextResponse.redirect(new URL('/login?error=auth_callback', requestUrl.origin))
+    return NextResponse.redirect(new URL(tenantPath('/login?error=auth_callback', tenantBase), requestUrl.origin))
   }
 
-  // Les métadonnées ne servent qu'à transporter le formulaire jusqu'à la confirmation.
-  // La fonction SQL vérifie à nouveau l'utilisateur, l'employeur et les droits.
+  // Les métadonnées transportent les champs du formulaire ; la RPC SQL
+  // revalide l'utilisateur, l'employeur, l'e-mail confirmé et les droits.
   const { data: { user } } = await supabase.auth.getUser()
   const metadata = user?.user_metadata || {}
   if (metadata.organization_id && metadata.first_name && metadata.last_name) {
@@ -48,9 +54,21 @@ export async function GET(request) {
     })
 
     if (registrationError) {
-      destination = '/register?error=registration'
+      destination = tenantPath('/register?error=registration', tenantBase)
     } else {
-      destination = status === 'approved' ? '/learner' : '/inscription-en-attente'
+      // Un inscrit depuis la page générale est dirigé vers le portail de son employeur.
+      if (!tenantSlug) {
+        const { data: site } = await supabase
+          .from('organization_sites')
+          .select('slug')
+          .eq('organization_id', metadata.organization_id)
+          .eq('is_active', true)
+          .maybeSingle()
+        tenantSlug = site?.slug || null
+        tenantBase = tenantSlug ? `/espace/${tenantSlug}` : '/'
+      }
+      const nextPath = status === 'approved' ? '/learner' : '/inscription-en-attente'
+      destination = tenantPath(nextPath, tenantBase)
     }
   }
 
