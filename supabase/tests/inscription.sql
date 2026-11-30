@@ -15,6 +15,20 @@ insert into public.organizations(id,name,kind,slug,registration_enabled,registra
  ('10000000-0000-0000-0000-000000000022','Employeur test B','collectivite','employeur-test-b',true,false),
  ('10000000-0000-0000-0000-000000000023','Employeur fermé','collectivite','employeur-ferme',false,true);
 
+-- Les nouveaux employeurs reçoivent un slug, et restent fermés par défaut.
+insert into public.organizations(id,name,kind) values
+ ('10000000-0000-0000-0000-000000000024','Nouvel employeur','collectivite');
+do $
+begin
+  if not exists (
+    select 1 from public.organizations
+    where id='10000000-0000-0000-0000-000000000024'
+      and slug like 'nouvel-employeur-%'
+      and registration_enabled = false
+      and registration_requires_approval = true
+  ) then raise exception 'Un nouvel employeur doit recevoir un slug et rester fermé par défaut'; end if;
+end $;
+
 insert into public.organization_members(organization_id,user_id,role) values
  ('10000000-0000-0000-0000-000000000021','a0000000-0000-0000-0000-000000000024','org_admin'),
  ('10000000-0000-0000-0000-000000000021','a0000000-0000-0000-0000-000000000026','trainer'),
@@ -26,6 +40,19 @@ set local role authenticated;
 select public.submit_organization_registration(
  '10000000-0000-0000-0000-000000000021','Ada','Agent','Gestionnaire','Finances'
 );
+
+-- Une demande en attente ne peut pas être présentée comme une demande pour un autre employeur.
+do $
+begin
+  begin
+    perform public.submit_organization_registration(
+      '10000000-0000-0000-0000-000000000022','Ada','Agent',null,null
+    );
+    raise exception 'Une demande en attente auprès d''un autre employeur doit être signalée';
+  exception when raise_exception then
+    if sqlerrm = 'Une demande en attente auprès d''un autre employeur doit être signalée' then raise; end if;
+  end;
+end $;
 reset role;
 
 do $$
