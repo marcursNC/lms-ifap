@@ -60,8 +60,18 @@ export default function Login() {
     }
   }
 
+  const loginStyle = {
+    '--tenant-primary': branding?.primary_color || '#00747A',
+    '--tenant-secondary': branding?.secondary_color || '#00585C',
+    ...(branding?.backgroundUrl ? {
+      backgroundImage: `linear-gradient(120deg, rgba(10, 30, 48, .62), rgba(10, 30, 48, .28)), url("${branding.backgroundUrl}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    } : {}),
+  }
+
   return (
-    <main className="login-page">
+    <main className="login-page" style={loginStyle}>
       <section className="login-card">
         <div className="login-brand">{branding?.logoUrl ? <img src={branding.logoUrl} alt={`Logo ${branding.display_name || 'employeur'}`} style={{ maxWidth: 190, maxHeight: 72, objectFit: 'contain' }} /> : <><b>{branding?.display_name || 'IFAP'}</b><span>Formation</span></>}</div>
         <div className="login-body">
