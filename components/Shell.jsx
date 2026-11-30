@@ -33,7 +33,7 @@ export default function Shell({children,active}){
   const platformAdmin=(members||[]).some(x=>x.role==='platform_admin')
   if(organizationId&&!member&&!platformAdmin){window.location.href=tenantPath('/login?error=not_member',window.location.pathname);return}
   const targetId=organizationId||member?.organization_id
-  setRole(member?.role||(platformAdmin?'platform_admin':''))
+  setRole(platformAdmin?'platform_admin':(member?.role||''))
   const {data:organization}=targetId?await s.from('organizations').select('name').eq('id',targetId).maybeSingle():{data:null}
   setOrg(organization?.name||member?.organizations?.name||'')
   if(targetId){
