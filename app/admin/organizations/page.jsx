@@ -41,14 +41,14 @@ export default function OrganizationAdministration() {
       return
     }
 
-    const { data: memberships, error: membershipError } = await supabase
+    const { data: userMemberships, error: membershipError } = await supabase
       .from('organization_members').select('role').eq('user_id', user.id)
     if (membershipError) {
       setError(membershipError.message)
       setLoading(false)
       return
     }
-    if (!(memberships || []).some(row => row.role === 'platform_admin')) {
+    if (!(userMemberships || []).some(row => row.role === 'platform_admin')) {
       setError('Accès réservé à l’administration centrale IFAP (platform_admin).')
       setLoading(false)
       return
