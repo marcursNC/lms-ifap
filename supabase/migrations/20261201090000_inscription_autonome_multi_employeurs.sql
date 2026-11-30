@@ -121,7 +121,7 @@ begin
 
   -- Un employeur peut avoir précréé une fiche (import RH) avant que l'agent crée son compte.
   -- Le rattachement confirmé par e-mail réutilise cette fiche au lieu d'en créer une seconde.
-  perform pg_advisory_xact_lock(hashtext(r.organization_id::text || ':' || lower(r.email)));
+  perform pg_advisory_xact_lock(hashtextextended(r.organization_id::text || ':' || lower(r.email), 0));
   select count(*) into v_matching_profiles
   from public.learners
   where organization_id = r.organization_id
