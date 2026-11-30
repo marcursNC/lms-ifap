@@ -1,7 +1,7 @@
 do $$ declare r text; begin foreach r in array array['anon','authenticated','service_role'] loop
  begin execute format('create role %I nologin',r); exception when duplicate_object then null; end; end loop; end $$;
 create schema auth;
-create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb, created_at timestamptz default now());
+create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb, created_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as $f$ select null::uuid $f$;
 create schema storage;
 create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
