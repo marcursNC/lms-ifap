@@ -152,8 +152,13 @@ select t.chk('admin A : ne peut pas gérer un membre de B','a_admin',
   $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000004' and organization_id='10000000-0000-0000-0000-000000000003'),'trainer'::public.member_role)$$,'refus');
 select t.chk('admin A : ne peut pas suspendre le dernier admin de A','a_admin',
   $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000002' and organization_id='10000000-0000-0000-0000-000000000002'),false)$$,'refus');
-select t.chk('admin A : peut suspendre un membre de A','a_admin',
-  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),false)$$,'ok');
+select set_config('test.uid','a0000000-0000-0000-0000-000000000002',true);
+set local role authenticated;
+select public.set_organization_member_active(
+  (select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),
+  false
+);
+reset role;
 select t.chk('service : suspension du membre enregistrée','systeme',
   $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000003' and not is_active$$,'1');
 select t.chk('service : fiche apprenant liée au compte','systeme',
@@ -162,8 +167,13 @@ select t.chk('membre suspendu : ne détient plus de droit dans A','a_learner',
   $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id=auth.uid()$$,'0');
 select t.chk('membre suspendu : affiliation déclarée inactive','a_learner',
   $$select 1 from public.my_affiliations() where organization_id='10000000-0000-0000-0000-000000000002' and not is_active$$,'1');
-select t.chk('admin A : peut réactiver un membre de A','a_admin',
-  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),true)$$,'ok');
+select set_config('test.uid','a0000000-0000-0000-0000-000000000002',true);
+set local role authenticated;
+select public.set_organization_member_active(
+  (select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),
+  true
+);
+reset role;
 select t.chk('membre réactivé : droits restaurés dans A','a_learner',
   $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id=auth.uid()$$,'1');
 select t.chk('plateforme : impossible de supprimer le dernier platform_admin','ifap_admin',
