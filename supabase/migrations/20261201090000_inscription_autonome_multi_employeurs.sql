@@ -133,6 +133,7 @@ declare
   v_email_confirmed_at timestamptz;
   v_requires_approval boolean;
   v_request uuid;
+  v_existing_org uuid;
   v_status text;
 begin
   if v_user is null then
@@ -165,12 +166,15 @@ begin
     raise exception 'Ce compte possède déjà un rattachement employeur actif';
   end if;
 
-  select id, status into v_request, v_status
+  select id, organization_id, status into v_request, v_existing_org, v_status
   from public.organization_registration_requests
   where user_id = v_user and status = 'pending'
   limit 1;
 
   if found then
+    if v_existing_org <> p_organization_id then
+      raise exception 'Une demande de rattachement est déjà en attente pour un autre employeur';
+    end if;
     return v_status;
   end if;
 
