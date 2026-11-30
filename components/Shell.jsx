@@ -20,7 +20,7 @@ const ROLES={learner:'Stagiaire',trainer:'Formateur',org_admin:'Administration',
 
 export default function Shell({children,active}){
  const [email,setEmail]=useState(''),[org,setOrg]=useState(''),[role,setRole]=useState(null)
- useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user)return;setEmail(user.email||'');const {data,error}=await s.from('organization_members').select('role,organizations(name)').eq('user_id',user.id).limit(1).maybeSingle();if(error)return;setOrg(data?.organizations?.name||'');setRole(data?.role||'')})()},[])
+ useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user)return;setEmail(user.email||'');const {data,error}=await s.from('organization_members').select('role,organizations(name)').eq('user_id',user.id);if(error)return;const memberships=data||[];const preferred=memberships.find(x=>x.role==='platform_admin')||memberships.find(x=>x.role==='org_admin')||memberships.find(x=>x.role==='trainer')||memberships[0];setOrg(preferred?.organizations?.name||'');setRole(preferred?.role||'')})()},[])
  const logout=async()=>{await createClient().auth.signOut();window.location.href='/login'}
  const learner=isLearnerAccount(role)
  const administrator=['org_admin','platform_admin'].includes(role)
