@@ -80,3 +80,12 @@ L'inscription autonome est désactivée par défaut pour toutes les organisation
 **Documentation technique :** [[../inscription-autonome-multi-employeurs]]
 
 **Règle :** ne pas appliquer la migration en production avant validation des tests et de la configuration Auth.
+
+
+## Validation technique complémentaire
+
+- Le déclencheur `organizations_assign_slug` attribue un slug aux nouveaux employeurs ; les paramètres d'inscription restent fermés par défaut.
+- Une demande déjà en attente pour un employeur ne peut pas être confondue avec une demande auprès d'un autre employeur.
+- Les tests couvrent aussi la visibilité de la vue publique et l'interdiction d'appeler la RPC en anonyme.
+- Workflows GitHub Actions : `.github/workflows/supabase-sql-tests.yml` et `.github/workflows/app-build.yml`.
+- La revue des Security Advisors faite sur la production est un état de référence pré-migration : elle remonte des avertissements sur des fonctions SECURITY DEFINER déjà présentes et sur la protection contre les mots de passe compromis. Elle ne valide pas les nouvelles fonctions, qui ne sont pas appliquées en production.
