@@ -289,3 +289,13 @@ form.card{margin-bottom:18px}
 .quick span{font-size:14px;color:var(--muted)}
 
 .notice{background:#E2F6F7;border-left:4px solid #00B2B8;color:#00585C;padding:12px 14px;border-radius:10px}
+
+.registration-foot{margin:20px 0 0;font-size:13px;color:#575756}
+.registration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.registration-card{max-width:560px}
+.registration-list{display:grid;gap:0}
+.registration-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:17px 0;border-bottom:1px solid var(--line)}
+.registration-row:last-child{border-bottom:0}
+.registration-person{display:grid;gap:4px;min-width:0}
+.registration-person span,.registration-person small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:600px){.registration-grid{grid-template-columns:1fr}.registration-row{align-items:flex-start;flex-direction:column}}
