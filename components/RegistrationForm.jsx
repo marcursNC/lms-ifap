@@ -101,6 +101,7 @@ export default function RegistrationForm({ employerSlug = null }) {
           <h1>Créer mon compte</h1>
           <p>{fixedEmployer ? "Créez votre compte pour accéder à l'espace formation de votre employeur." : "Créez votre compte personnel pour accéder aux formations proposées par votre employeur."}</p>
           {error && <div className="error" role="alert">{error}</div>}
+          {!loading && !error && !organizations.length && <div className="notice" role="status">Aucun employeur n’a encore ouvert les inscriptions en ligne. Contactez votre service formation ou l’administrateur de votre collectivité.</div>}
           {message ? (
             <div className="success" role="status">
               {message}
