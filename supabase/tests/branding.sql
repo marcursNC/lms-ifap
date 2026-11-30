@@ -58,9 +58,9 @@ end $f$;
 
 -- Accès public aux métadonnées des espaces actifs.
 select t.chk('visiteur : espace actif visible','anonyme',
-  $select 1 from public.organization_sites where slug='t-employeur-a'$,'1');
+  $$select 1 from public.organization_sites where slug='t-employeur-a'$$,'1');
 select t.chk('visiteur : branding actif visible','anonyme',
-  $select 1 from public.organization_branding where display_name='T Employeur A'$,'1');
+  $$select 1 from public.organization_branding where display_name='T Employeur A'$$,'1');
 
 -- Le rôle org_admin peut modifier l'identité visuelle de son organisation.
 select t.chk('admin A : branding de A modifiable','a_admin',
@@ -80,9 +80,9 @@ select t.chk('admin IFAP plateforme : slug modifiable','ifap_admin',
 update public.organization_sites set is_active=false
 where organization_id='10000000-0000-0000-0000-000000000003';
 select t.chk('visiteur : espace inactif invisible','anonyme',
-  $select 1 from public.organization_sites where slug='t-employeur-b'$$,'0');
+  $$select 1 from public.organization_sites where slug='t-employeur-b'$$$,'0');
 select t.chk('visiteur : branding inactif invisible','anonyme',
-  $select 1 from public.organization_branding where display_name='T Employeur B'$$,'0');
+  $$select 1 from public.organization_branding where display_name='T Employeur B'$$$,'0');
 
 -- Les fichiers sont strictement cloisonnés par dossier d'organisation.
 insert into storage.objects(bucket_id,name) values
@@ -95,7 +95,7 @@ select t.chk('admin A : téléverse dans B interdit','a_admin',
 select t.chk('apprenant A : téléversement interdit','a_learner',
   $$insert into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000002/intrusion.png')$,'refus');
 select t.chk('admin B : ne lit pas les fichiers de A','b_admin',
-  $select 1 from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$$,'0');
+  $$select 1 from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$$$,'0');
 select t.chk('admin A : supprime son fichier','a_admin',
   $$delete from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$$,'ok');
 
@@ -112,7 +112,7 @@ select t.chk('provisionnement : branding initialisé','ifap_admin',
 
 -- Contrôle de la configuration du bucket public réservé aux médias de marque.
 select t.chk('bucket branding présent et public','systeme',
-  $select 1 from storage.buckets where id='organization-branding' and public and file_size_limit=3145728$,'1');
+  $$select 1 from storage.buckets where id='organization-branding' and public and file_size_limit=3145728$$,'1');
 
 \o
 select n, case when ok then 'OK ' else 'ECHEC' end as resultat, nom, left(detail,100) detail
