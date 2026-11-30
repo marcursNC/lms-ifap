@@ -7,3 +7,11 @@ create schema storage;
 create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid);
 alter table storage.objects enable row level security;
+
+-- Supabase Storage helper used by bucket policies.
+create or replace function storage.foldername(name text) returns text[] language sql immutable as $$
+  select case
+    when position('/' in name) > 0 then string_to_array(regexp_replace(name, '/[^/]*$', ''), '/')
+    else array[]::text[]
+  end
+$$;
