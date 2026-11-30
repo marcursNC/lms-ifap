@@ -129,6 +129,7 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_email text;
+  v_email_confirmed_at timestamptz;
   v_requires_approval boolean;
   v_request uuid;
   v_status text;
@@ -142,9 +143,13 @@ begin
     raise exception 'Veuillez renseigner un prénom et un nom valides';
   end if;
 
-  select email into v_email from auth.users where id = v_user;
+  select email, email_confirmed_at into v_email, v_email_confirmed_at
+  from auth.users where id = v_user;
   if v_email is null then
     raise exception 'Adresse e-mail du compte introuvable';
+  end if;
+  if v_email_confirmed_at is null then
+    raise exception 'Veuillez d’abord confirmer votre adresse e-mail';
   end if;
 
   select registration_requires_approval into v_requires_approval
