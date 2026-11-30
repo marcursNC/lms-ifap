@@ -31,7 +31,7 @@ end $$;
 
 -- La vue publique ne révèle que les employeurs ayant explicitement ouvert les inscriptions.
 set local role anon;
-do $
+do $$
 begin
   if exists (select 1 from public.registration_organizations where slug = 'employeur-ferme') then
     raise exception 'Un employeur fermé ne doit pas apparaître dans la vue publique';
@@ -47,7 +47,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 reset role;
 
 insert into public.organization_members(organization_id,user_id,role) values
