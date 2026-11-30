@@ -35,30 +35,19 @@ export default function OrganizationMembersPage() {
   const [lastName, setLastName] = useState('')
 
   async function loadMembers(supabase, orgId) {
-    const { data: members, error: memberError } = await supabase
-      .from('organization_members')
-      .select('id,user_id,role,is_active')
-      .eq('organization_id', orgId)
-      .order('role')
-    if (memberError) throw memberError
-
-    const userIds = (members || []).map(member => member.user_id)
-    let profiles = []
-    if (userIds.length) {
-      const { data, error: profileError } = await supabase
-        .from('learners')
-        .select('user_id,first_name,last_name,email,is_active')
-        .eq('organization_id', orgId)
-        .is('ended_on', null)
-        .in('user_id', userIds)
-      if (profileError) throw profileError
-      profiles = data || []
+    const { data, error: listError } = await supabase.functions.invoke('list-organization-members', {
+      body: { organization_id: orgId },
+    })
+    if (listError) {
+      let detail = listError.message
+      try {
+        const response = await listError.context?.json()
+        detail = response?.error || detail
+      } catch {}
+      throw new Error(detail || 'Impossible de charger les membres.')
     }
-    const profileByUser = new Map(profiles.map(profile => [profile.user_id, profile]))
-    setRows((members || []).map(member => ({
-      ...member,
-      profile: profileByUser.get(member.user_id) || null,
-    })))
+    if (data?.error) throw new Error(data.error)
+    setRows(data?.members || [])
   }
 
   async function load() {
@@ -293,11 +282,11 @@ export default function OrganizationMembersPage() {
                 <tbody>
                   {rows.map(member => (
                     <tr key={member.id}>
-                      <td><b>{member.profile ? `${member.profile.first_name} ${member.profile.last_name}` : 'Compte utilisateur'}</b></td>
-                      <td>{member.profile?.email || member.user_id}</td>
+                      <td><b>{member.first_name || member.last_name ? `${member.first_name || ''} ${member.last_name || ''}`.trim() : 'Compte utilisateur'}</b></td>
+                      <td>{member.email || member.user_id}</td>
                       <td>
                         <select
-                          aria-label={`Rôle de ${member.profile?.email || member.user_id}`}
+                          aria-label={`Rôle de ${member.email || member.user_id}`}
                           value={member.role}
                           disabled={busy || member.role === 'platform_admin' && !platformAdmin}
                           onChange={event => changeRole(member, event.target.value)}
