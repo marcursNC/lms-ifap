@@ -18,6 +18,8 @@ export default function Page(){
  useEffect(()=>{(async()=>{
    const s=createClient(); const {data:{user}}=await s.auth.getUser();
    if(!user){window.location.href='/login';return}
+   const {data:pendingRegistration}=await s.from('organization_registration_requests').select('id').eq('user_id',user.id).eq('status','pending').limit(1).maybeSingle();
+   if(pendingRegistration){window.location.href='/inscription-en-attente';return}
    const {data:member,error:memberError}=await s.from('organization_members').select('role').eq('user_id',user.id).limit(1).maybeSingle();
    if(!memberError&&isLearnerAccount(member?.role||'')){window.location.href='/learner';return}
    const [en,ss,ev,ce,co,org]=await Promise.all([
