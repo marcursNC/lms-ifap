@@ -32,3 +32,5 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build Next.js application
         run: npm run build
+      - name: Build Cloudflare Worker bundle
+        run: npx opennextjs-cloudflare build
