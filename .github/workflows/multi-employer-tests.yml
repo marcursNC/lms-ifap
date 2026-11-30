@@ -4,6 +4,12 @@ on:
   pull_request:
     paths:
       - 'supabase/**'
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'middleware.js'
+      - 'package.json'
+      - 'wrangler.jsonc'
       - 'tests/tenant-path.test.mjs'
       - '.github/workflows/multi-employer-tests.yml'
 
@@ -50,3 +56,12 @@ jobs:
         run: |
           chmod +x supabase/tests/run.sh
           supabase/tests/run.sh branding
+
+      - name: Install LMS dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Build Next.js application
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: npm run build
