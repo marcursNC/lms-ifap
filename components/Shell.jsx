@@ -14,6 +14,7 @@ const nav=[
  {key:'learners',label:'Apprenants',href:'/learners',icon:'users'},
  {key:'sessions',label:'Sessions',href:'/sessions',icon:'calendar'},
  {key:'certificates',label:'Attestations',href:'/certificates',icon:'award'},
+ {key:'branding',label:'Identité visuelle',href:'/settings/branding',icon:'palette'},
 ]
 const LEARNER=['learner','catalog','certificates']
 const ROLES={learner:'Stagiaire',trainer:'Formateur',org_admin:'Administration',platform_admin:'Administration'}
@@ -43,7 +44,7 @@ export default function Shell({children,active}){
  const shellStyle={'--tenant-primary':branding?.primary_color||'#00747A','--tenant-secondary':branding?.secondary_color||'#00585C'}
  const learner=isLearnerAccount(role)
  // Tant que le rôle n'est pas connu, le menu reste vide : un stagiaire ne voit pas passer le menu d'administration.
- const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog')
+ const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog'&&(x.key!=='branding'||['org_admin','platform_admin'].includes(role)))
  return <div className="shell" style={shellStyle}>
   <a className="skip-link" href="#contenu">Aller au contenu</a>
   <header className="topbar">
