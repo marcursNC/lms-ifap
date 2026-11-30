@@ -34,6 +34,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Configure Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check employer admin Edge Function
+        run: deno check supabase/functions/invite-initial-org-admin/index.ts
+
       - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
