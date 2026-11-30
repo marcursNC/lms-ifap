@@ -113,8 +113,14 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Audit initial du dépôt et de la base Supabase effectué.
 - Deux organisations existantes détectées : IFAP et une collectivité de démonstration.
 - Migration additive créée sur la branche `feat/multi-employer-branding` : `20261130180000_multi_employer_branding.sql`.
-- Cette migration n'est pas encore appliquée au projet Supabase.
-- Aucun déploiement Cloudflare n'a été effectué pour cette fonctionnalité.
+- Tables, politiques RLS, bucket Storage, amorçage des deux organisations existantes et script de retour arrière préparés.
+- Résolution des URL `/espace/:slug` ajoutée au middleware, avec en-têtes internes reconstruits et réécriture vers les routes applicatives existantes.
+- Helper de navigation tenant-aware et composant `TenantLink` ajoutés ; les liens et principales redirections internes conservent le préfixe.
+- Page de connexion et Shell commencent à utiliser l'identité visuelle de l'organisation.
+- Page d'administration `Paramètres > Identité visuelle` créée avec dépôt par glisser-déposer, couleurs, texte d'accueil et aperçu.
+- Tests SQL de la migration et tests unitaires du helper d'URL ajoutés.
+- Les 7 vérifications locales du helper d'URL passent. La suite SQL et la compilation Next.js n'ont pas été exécutées dans cet environnement.
+- La migration n'est pas encore appliquée au projet Supabase et aucun déploiement Cloudflare n'a été effectué.
 
 ## Vérifications obligatoires avant mise en production
 
