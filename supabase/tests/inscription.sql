@@ -64,6 +64,17 @@ insert into public.organization_members(organization_id,user_id,role) values
  ('10000000-0000-0000-0000-000000000021','a0000000-0000-0000-0000-000000000026','trainer'),
  ('10000000-0000-0000-0000-000000000022','a0000000-0000-0000-0000-000000000025','org_admin');
 
+-- Fiche créée en amont par l'employeur (par exemple via un import RH).
+-- L'inscription autonome devra réutiliser cette fiche après confirmation de l'e-mail.
+insert into public.learners(
+ id, organization_id, first_name, last_name, email, job_title, department, is_active, agent_id, started_on
+) values (
+ 'b0000000-0000-0000-0000-000000000021',
+ '10000000-0000-0000-0000-000000000021',
+ 'Ada', 'Agent', 'agent1@example.test', 'Gestionnaire', 'Finances', true, null,
+ (now() at time zone 'Pacific/Noumea')::date
+);
+
 -- Une adresse e-mail non confirmée ne peut pas demander de rattachement.
 select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000027',true);
 set local role authenticated;
@@ -145,6 +156,15 @@ begin
     where l.user_id='a0000000-0000-0000-0000-000000000021'
       and l.organization_id='10000000-0000-0000-0000-000000000021'
   ) then raise exception 'La fiche et son agent doivent être liés au compte'; end if;
+
+  if (select count(*) from public.learners
+      where user_id='a0000000-0000-0000-0000-000000000021'
+        and organization_id='10000000-0000-0000-0000-000000000021') <> 1
+     or not exists (select 1 from public.learners
+        where id='b0000000-0000-0000-0000-000000000021'
+          and user_id='a0000000-0000-0000-0000-000000000021') then
+    raise exception 'Le compte doit réutiliser la fiche RH préexistante sans créer de doublon';
+  end if;
   if not exists (
     select 1 from public.organization_members
     where user_id='a0000000-0000-0000-0000-000000000021'
