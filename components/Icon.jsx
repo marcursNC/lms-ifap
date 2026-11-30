@@ -9,7 +9,8 @@ const PATHS = {
   chart: 'M4 20V4M4 20h17M8 16v-5M13 16V8M18 16v-3',
   play: 'M8 5l11 7-11 7z',
   check: 'M4 12l5 5L20 6',
-  logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4'
+  logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',
+  palette: 'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 0-4h-1a1 1 0 0 1 0-2h3a5 5 0 0 0 0-10zM7.5 10h.01M10 6.5h.01M15 7h.01M17 11h.01'
 }
 
 export default function Icon({ name, size = 22 }) {
