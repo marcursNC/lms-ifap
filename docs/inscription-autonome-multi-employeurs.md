@@ -1,0 +1,62 @@
+# Inscription autonome multi-employeurs — architecture
+
+**Statut :** conception validée, première migration préparée sur une branche de travail.  
+**Périmètre :** LMS IFAP générale et portails personnalisés des employeurs.
+
+## Décision fonctionnelle
+
+Deux portes d'entrée utilisent un seul processus métier :
+
+1. **LMS générale** : l'agent choisit son employeur dans la liste des organisations qui autorisent les inscriptions.
+2. **Portail employeur** : l'employeur est identifié par son slug dans l'URL ; le formulaire présélectionne cet employeur et ne propose pas de changer d'organisation.
+
+L'agent crée son identité avec Supabase Auth (adresse e-mail et mot de passe), confirme son adresse, puis demande son rattachement.
+
+## Règles de sécurité
+
+- Aucun rôle d'administration n'est attribué à l'inscription autonome.
+- Le rôle attribué après validation est toujours `learner`.
+- Le rattachement est soumis à validation par défaut. L'organisation pourra ensuite choisir l'approbation automatique.
+- Un compte ne peut avoir qu'une période d'affiliation ouverte à la fois, conformément aux index et déclencheurs du lot 2.
+- Un agent déjà rattaché à un employeur ne peut pas ouvrir un second rattachement par le formulaire ; le changement d'employeur suit le processus de transfert déjà prévu.
+- Les écritures sur les demandes et les affiliations passent par des fonctions SQL contrôlées. Aucun client ne peut écrire directement dans `learners`, `agents` ou `organization_members`.
+- Les demandes sont lisibles par leur auteur, l'administrateur de l'employeur concerné et l'administrateur IFAP. Les formateurs ne peuvent pas les approuver.
+
+## Données
+
+- `organizations.slug` identifie le portail.
+- `organizations.registration_enabled` active ou ferme l'inscription autonome.
+- `organizations.registration_requires_approval` vaut `true` par défaut.
+- `organization_registration_requests` conserve les demandes et leur état.
+- `registration_organizations` expose uniquement l'identifiant, le nom et le slug des organisations ouvertes à l'inscription.
+
+## Flux technique cible
+
+1. Le formulaire appelle `supabase.auth.signUp` et place les champs de profil et l'identifiant d'organisation dans les métadonnées d'inscription. Ces métadonnées ne sont jamais utilisées comme preuve de rôle ou d'autorisation.
+2. Le lien de confirmation revient sur `/auth/callback`.
+3. Après échange du code PKCE, le callback récupère l'utilisateur authentifié et appelle `submit_organization_registration`.
+4. La fonction vérifie l'utilisateur, l'adresse e-mail, l'ouverture des inscriptions et l'absence d'affiliation active.
+5. Elle crée une demande en attente ou active le rattachement si l'organisation a explicitement choisi l'approbation automatique.
+6. Un administrateur employeur traite les demandes avec `review_organization_registration`.
+7. L'approbation crée la fiche `learners`, laisse le déclencheur existant gérer `agents`, puis crée la membership avec le rôle `learner`.
+
+## Écrans à développer
+
+- `/register` : formulaire général avec sélection d'employeur.
+- `/employeur/[slug]/inscription` : formulaire préconfiguré pour un employeur.
+- `/inscription-en-attente` : confirmation de la demande.
+- `/inscriptions` : file de demandes pour les administrateurs autorisés.
+
+## Déploiement et vérifications
+
+La migration associée doit être rejouée sur une base de test jetable avant toute application en production. Vérifier notamment :
+- inscription anonyme interdite au niveau RPC ;
+- organisations fermées non proposées et refusées côté SQL ;
+- impossible d'approuver depuis un autre employeur ;
+- formateur non autorisé à approuver ;
+- auto-approbation désactivée par défaut ;
+- aucune double affiliation ouverte ;
+- aucune possibilité de s'attribuer un rôle autre que `learner` ;
+- le compte et l'historique restent cohérents après transfert.
+
+**Important :** la migration préparée ne doit pas être appliquée à la production avant ajout des écrans, tests automatisés et revue de sécurité.
