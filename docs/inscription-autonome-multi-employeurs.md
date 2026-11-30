@@ -82,7 +82,7 @@ Le paramétrage est désormais disponible dans l'interface administrateur via `/
 
 La page `/learners` devient l'annuaire de gestion des agents par employeur :
 - recherche par nom, e-mail, matricule, fonction et service ;
-- création et modification d'une fiche employeur ;
+- création et modification d'une fiche agent ;
 - activation/désactivation d'une fiche sans supprimer l'historique ;
 - import CSV (séparateur virgule ou point-virgule), modèle téléchargeable, contrôle des doublons et rapport de lignes rejetées ;
 - limite de 2 Mo et 1 000 lignes par import.
