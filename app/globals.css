@@ -299,3 +299,9 @@ form.card{margin-bottom:18px}
 .registration-person{display:grid;gap:4px;min-width:0}
 .registration-person span,.registration-person small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:600px){.registration-grid{grid-template-columns:1fr}.registration-row{align-items:flex-start;flex-direction:column}}
+
+.registration-settings-controls{display:grid;grid-template-columns:auto minmax(190px,220px);align-items:center;gap:14px}
+.registration-settings-controls label{display:flex;align-items:center;gap:8px;margin:0}
+.registration-settings-controls label:last-of-type{display:grid;gap:5px}
+.registration-settings-controls input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:700px){.registration-settings-controls{grid-template-columns:1fr;width:100%}}
