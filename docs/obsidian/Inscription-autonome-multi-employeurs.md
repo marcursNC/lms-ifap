@@ -1,0 +1,78 @@
+---
+title: Inscription autonome multi-employeurs
+aliases:
+  - Auto-inscription LMS IFAP
+tags:
+  - LMS-IFAP
+  - architecture
+  - authentification
+  - multi-employeurs
+status: en-revue
+---
+
+# Inscription autonome multi-employeurs
+
+## Décision
+
+Deux entrées, un seul parcours :
+- LMS IFAP générale : l'agent choisit son employeur.
+- Portail employeur : l'employeur est présélectionné par le slug de l'URL.
+
+La première implémentation utilise les routes :
+- `/register`
+- `/employeur/[slug]/inscription`
+
+Le routage sur un domaine ou sous-domaine personnalisé (par exemple un domaine propre à chaque collectivité) reste une étape distincte. Le slug est la clé technique prévue pour établir cette correspondance.
+
+## Parcours de l'agent
+
+1. Création du compte avec e-mail et mot de passe.
+2. Confirmation de l'adresse e-mail par Supabase Auth.
+3. Création d'une demande de rattachement.
+4. Validation par un administrateur employeur (mode par défaut).
+5. Création de la fiche agent, liaison à l'identité `agents` et attribution du rôle `learner`.
+6. Accès à `/learner`.
+
+Aucun rôle d'administration ne peut être attribué par ce parcours.
+
+## Modèle de données préparé
+
+- `organizations.slug`
+- `organizations.registration_enabled`
+- `organizations.registration_requires_approval`
+- `organization_registration_requests`
+- Vue `registration_organizations`, limitée aux champs publics nécessaires au formulaire.
+
+Les demandes ne sont pas modifiables directement par le navigateur. Les fonctions SQL `submit_organization_registration` et `review_organization_registration` encadrent les opérations. Le déclencheur existant de `learners` conserve la cohérence entre la fiche, l'agent et le compte.
+
+## Sécurité
+
+- Confirmation e-mail obligatoire avant demande.
+- Une seule affiliation ouverte par compte.
+- Les demandes sont cloisonnées par employeur.
+- Seuls `org_admin` et `platform_admin` peuvent approuver ou refuser.
+- Le formateur ne peut pas approuver.
+- L'approbation automatique est désactivée par défaut et doit être activée explicitement par l'employeur.
+
+## État du développement
+
+- [x] Architecture documentée
+- [x] Formulaire général
+- [x] Formulaire portail employeur par slug
+- [x] Callback de confirmation et création de demande
+- [x] Page d'attente
+- [x] File de validation des demandes
+- [x] Migration SQL préparée
+- [x] Tests SQL préparés
+- [ ] Exécution de la suite SQL sur une base jetable
+- [ ] Revue des Security Advisors Supabase après migration
+- [ ] Configuration des URL de redirection Supabase Auth
+- [ ] Déploiement de préproduction et tests avec comptes réels
+- [ ] Déploiement production
+- [ ] Routage des domaines personnalisés et charte graphique par employeur
+
+**Branche de travail :** `feat/auto-inscription-multi-employeurs`
+
+**Documentation technique :** [[../inscription-autonome-multi-employeurs]]
+
+**Règle :** ne pas appliquer la migration en production avant validation des tests et de la configuration Auth.
