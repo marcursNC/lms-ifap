@@ -93,3 +93,20 @@ L'inscription autonome est désactivée par défaut pour toutes les organisation
 
 
 **Dernière validation automatisée :** tests SQL réussis sur le commit `aed890a` ; build Next.js réussi sur le même état applicatif. La base de production n'a pas reçu la migration.
+
+## Plan de recette préproduction
+
+À réaliser uniquement sur un environnement de test isolé, après déploiement de la migration sur cet environnement.
+
+1. Ajouter l'URL de callback exacte de l'environnement dans Supabase Auth > URL Configuration : `https://<domaine-de-test>/auth/callback`. Ajouter l'URL locale uniquement si nécessaire au développement.
+2. Créer ou identifier un employeur de test. Vérifier qu'il a un slug et que `registration_enabled` est désactivé par défaut.
+3. Activer explicitement l'inscription pour ce seul employeur de test, en conservant `registration_requires_approval = true`.
+4. Ouvrir `/register`, choisir l'employeur, créer un compte avec une adresse de test et confirmer l'e-mail.
+5. Vérifier la redirection vers `/inscription-en-attente`, puis la présence d'une demande en attente.
+6. Se connecter comme administrateur de cet employeur, ouvrir `/inscriptions`, valider la demande.
+7. Se reconnecter avec le compte agent et vérifier l'accès à `/learner`, la fiche `learners`, le lien `agents` et le rôle `learner`.
+8. Vérifier qu'un formateur et un administrateur d'un autre employeur ne peuvent ni consulter ni traiter la demande.
+9. Vérifier qu'un employeur fermé n'est pas proposé et que son URL d'inscription affiche un message explicite.
+10. Tester l'approbation automatique uniquement sur un second employeur de test, après activation volontaire de `registration_requires_approval = false`.
+
+Ne pas activer l'inscription sur une organisation réelle pour cette recette. Ne pas utiliser de données personnelles réelles. La recette de production nécessitera une décision distincte et une validation de la configuration SMTP/Auth.
