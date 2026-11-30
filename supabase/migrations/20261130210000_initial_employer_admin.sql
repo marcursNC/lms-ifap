@@ -5,6 +5,10 @@
 alter table public.organization_sites
   add column initial_admin_assigned_at timestamptz;
 
+-- Droits explicites nécessaires à l'Edge Function de confiance ; aucune clé élevée côté client.
+grant select, update on public.organization_sites to service_role;
+grant select, insert, update on public.organization_members to service_role;
+
 create or replace function public.assign_initial_organization_admin(
   p_organization_id uuid,
   p_user_id uuid
