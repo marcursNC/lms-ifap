@@ -101,6 +101,7 @@ as $$
 declare
   r public.organization_registration_requests;
   v_learner uuid;
+  v_created_agent uuid;
   v_matching_profiles integer;
 begin
   select * into r
@@ -163,10 +164,20 @@ begin
     values (
       r.organization_id, r.first_name, r.last_name, r.email, r.job_title, r.department, true
     )
-    returning id into v_learner;
+    returning id, agent_id into v_learner, v_created_agent;
 
-    -- Le déclencheur existant attache le compte à l'agent créé pour la fiche.
+    -- Le déclencheur relie le compte à l'agent existant ou conserve celui créé pour une première affiliation.
     update public.learners set user_id = r.user_id where id = v_learner;
+
+    -- Lors d'un retour chez un nouvel employeur, le déclencheur peut préférer l'agent historique.
+    -- On supprime alors uniquement l'agent provisoire créé par l'INSERT s'il n'est plus référencé.
+    if v_created_agent is not null and exists (
+      select 1 from public.learners where id = v_learner and agent_id <> v_created_agent
+    ) then
+      delete from public.agents a
+      where a.id = v_created_agent and a.user_id is null
+        and not exists (select 1 from public.learners l where l.agent_id = a.id);
+    end if;
   end if;
 
   insert into public.organization_members (organization_id, user_id, role)
@@ -357,3 +368,62 @@ end;
 $$;
 revoke all on function public.update_organization_registration_settings(uuid, boolean, boolean) from public, anon;
 grant execute on function public.update_organization_registration_settings(uuid, boolean, boolean) to authenticated;
+
+
+-- Clôture d'une période d'affiliation sans supprimer le compte ni l'historique pédagogique.
+create function public.end_organization_affiliation(
+  p_learner_id uuid,
+  p_ended_on date default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_organization uuid;
+  v_started_on date;
+  v_existing_end date;
+  v_end_date date := coalesce(p_ended_on, (now() at time zone 'Pacific/Noumea')::date);
+  v_today date := (now() at time zone 'Pacific/Noumea')::date;
+begin
+  if v_user is null then
+    raise exception 'authentication_required' using errcode = '42501';
+  end if;
+
+  select organization_id, started_on, ended_on
+  into v_organization, v_started_on, v_existing_end
+  from public.learners
+  where id = p_learner_id
+  for update;
+
+  if not found then
+    raise exception 'Fiche agent introuvable';
+  end if;
+
+  if not (
+    app_private.is_platform_admin()
+    or app_private.is_org_member(
+      v_organization,
+      array['org_admin', 'platform_admin']::public.member_role[]
+    )
+  ) then
+    raise exception 'Action non autorisée' using errcode = '42501';
+  end if;
+
+  if v_existing_end is not null then
+    raise exception 'Cette affiliation est déjà terminée';
+  end if;
+
+  if v_end_date < v_started_on or v_end_date > v_today then
+    raise exception 'La date de fin doit être comprise entre le début de l''affiliation et aujourd''hui';
+  end if;
+
+  update public.learners
+  set ended_on = v_end_date
+  where id = p_learner_id;
+end;
+$$;
+revoke all on function public.end_organization_affiliation(uuid, date) from public, anon;
+grant execute on function public.end_organization_affiliation(uuid, date) to authenticated;
