@@ -87,6 +87,8 @@ Les couleurs sont exposées sous forme de variables CSS (par exemple `--tenant-p
 
 Dans l'administration centrale IFAP :
 - provisionnement atomique d'un employeur (organisation, slug et branding initial) via la fonction `provision_organization`, réservée au rôle `platform_admin` ;
+- désignation du premier administrateur employeur par invitation email via l'Edge Function `invite-initial-org-admin` ; la fonction vérifie le rôle plateforme, invite les nouveaux comptes via Auth Admin API ou rattache un compte existant, puis attribue le rôle `org_admin` via une fonction SQL atomique réservée à `service_role` ;
+- un espace déjà administré ou inactif ne peut pas recevoir un second « premier administrateur » ;
 - liste des employeurs et activation/suspension de leur espace depuis `/espace/ifap/admin/organizations`.
 - création et activation d'un espace ;
 - attribution ou modification du slug ;
@@ -125,7 +127,7 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Page d'administration `Paramètres > Identité visuelle` créée avec dépôt par glisser-déposer, couleurs, texte d'accueil et aperçu.
 - Administration centrale `/admin/organizations` ajoutée : liste des employeurs, création atomique d'un espace (organisation + slug + branding initial), activation et suspension.
 - Fonction SQL `provision_organization` en `SECURITY INVOKER`, limitée à `platform_admin` et soumise aux politiques RLS existantes ; tests de refus pour un administrateur d'organisation et de création complète.
-- Tests SQL de la migration, de l'isolation Storage et tests unitaires du helper d'URL ajoutés.
+- Tests SQL de la migration, de l'isolation Storage, de la désignation atomique du premier administrateur et tests unitaires du helper d'URL ajoutés.
 - Tests du helper d'URL : 3 tests / 7 assertions réussis sous Node.js 22.
 - Suite SQL (migration, RLS et isolation Storage) réussie sur PostgreSQL 17 dans GitHub Actions ; la suite échoue explicitement si une assertion échoue.
 - Build de production Next.js réussi dans GitHub Actions sur le commit applicatif `18a8a6a` ; le commit suivant ne modifie que cette documentation.
@@ -141,3 +143,17 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Les liens et redirections restent dans le bon espace.
 - Les routes SCORM, API, webhooks et vérification publique ne sont pas altérées par les réécritures.
 - Les contrastes des couleurs restent accessibles.
+
+
+### Invitation du premier administrateur
+
+La fonction Edge `invite-initial-org-admin` doit être déployée sur le projet Supabase après revue :
+```bash
+supabase functions deploy invite-initial-org-admin
+supabase secrets set LMS_PUBLIC_URL=https://<domaine-public-lms>
+```
+Elle utilise les variables gérées par Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`. La clé service role reste uniquement dans l'environnement serveur Edge Function ; elle n'est jamais envoyée au navigateur ni stockée dans le dépôt.
+
+L'URL de redirection `/espace/<slug>/auth/callback` doit être autorisée dans les URL de redirection Supabase Auth. Les emails d'invitation dépendent de la configuration SMTP et du modèle d'email Auth du projet.
+
+La migration `20261130210000_initial_employer_admin.sql` ajoute le marqueur de première attribution et la fonction SQL `assign_initial_organization_admin`. Cette fonction est `SECURITY INVOKER`, refuse tout appel autre que `service_role`, et attribue le rôle et le marqueur dans une même transaction.
