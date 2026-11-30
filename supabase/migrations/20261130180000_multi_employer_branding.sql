@@ -136,8 +136,13 @@ select
 from public.organizations o
 on conflict (organization_id) do nothing;
 
-insert into public.organization_branding (organization_id, display_name, welcome_text)
-select o.id, o.name, 'Accédez à vos formations et suivez votre parcours.'
+insert into public.organization_branding (organization_id, display_name, welcome_text, primary_color, secondary_color)
+select
+  o.id,
+  o.name,
+  'Accédez à vos formations et suivez votre parcours.',
+  case when o.kind::text = 'ifap' then '#00747A' else '#1F4E79' end,
+  case when o.kind::text = 'ifap' then '#00585C' else '#2C7DA0' end
 from public.organizations o
 on conflict (organization_id) do nothing;
 
