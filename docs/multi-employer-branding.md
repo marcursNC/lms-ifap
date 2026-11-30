@@ -86,6 +86,8 @@ Les couleurs sont exposées sous forme de variables CSS (par exemple `--tenant-p
 ## Administration
 
 Dans l'administration centrale IFAP :
+- provisionnement atomique d'un employeur (organisation, slug et branding initial) via la fonction `provision_organization`, réservée au rôle `platform_admin` ;
+- liste des employeurs et activation/suspension de leur espace depuis `/espace/ifap/admin/organizations`.
 - création et activation d'un espace ;
 - attribution ou modification du slug ;
 - rattachement à une organisation existante ;
