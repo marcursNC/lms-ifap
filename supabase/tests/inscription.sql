@@ -219,4 +219,51 @@ begin
 end $$;
 reset role;
 
+-- Le formateur et l'administrateur d'un autre employeur ne peuvent pas modifier les réglages.
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000026',true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.update_organization_registration_settings(
+      '10000000-0000-0000-0000-000000000021',true,false
+    );
+    raise exception 'Un formateur ne doit pas modifier les réglages';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+reset role;
+
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000025',true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.update_organization_registration_settings(
+      '10000000-0000-0000-0000-000000000021',true,false
+    );
+    raise exception 'Un administrateur d''un autre employeur ne doit pas modifier les réglages';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+reset role;
+
+-- L'administrateur de l'employeur A peut ouvrir les inscriptions et choisir l'approbation automatique.
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000024',true);
+set local role authenticated;
+select public.update_organization_registration_settings(
+  '10000000-0000-0000-0000-000000000021',true,false
+);
+reset role;
+do $$
+begin
+  if not exists (select 1 from public.organizations
+    where id='10000000-0000-0000-0000-000000000021'
+      and registration_enabled = true and registration_requires_approval = false) then
+    raise exception 'Les réglages doivent être modifiés par l''administrateur autorisé';
+  end if;
+end $$;
+
 rollback;
