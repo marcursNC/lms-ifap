@@ -32,3 +32,8 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 - Tests `tests/inscription.sql` : réussis via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`), incluant les valeurs par défaut, la visibilité publique, le refus des e-mails non confirmés et le cloisonnement des demandes.
 - Build Next.js : réussi via `.github/workflows/app-build.yml`.
 - Avant merge : revue finale des privilèges/RLS, configuration de l'URL `/auth/callback` dans Supabase Auth et recette de bout en bout en préproduction.
+
+
+### Gestion des agents par employeur
+
+La page `/learners` permet la recherche, la modification, l'activation/désactivation et l'import CSV des fiches agents. L'import crée des fiches sans compte Auth ; l'inscription autonome peut ensuite rattacher le compte confirmé à la fiche RH existante. Les tests d'inscription couvrent le rattachement sans doublon. Les écritures restent soumises aux politiques RLS et aux triggers de protection des affiliations.
