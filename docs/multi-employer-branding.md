@@ -1,0 +1,128 @@
+# Architecture multi-employeurs et marque blanche
+
+## Décision produit
+
+La LMS IFAP devient une plateforme mutualisée multi-organisations. Chaque employeur dispose d'un espace identifié par une URL dédiée et d'une identité visuelle propre. L'IFAP conserve l'administration centrale et le contrôle du provisionnement des espaces.
+
+Convention d'URL retenue :
+- `/espace/ifap`
+- `/espace/province-sud`
+- `/espace/commune-demo`
+
+Le préfixe `/espace/` évite les collisions avec les routes applicatives existantes (`/login`, `/courses`, `/learner`, `/catalog`, etc.).
+
+## Principes d'architecture
+
+- Conserver `organizations` et `organization_members` comme socle métier existant.
+- Ne pas créer un second modèle d'organisation.
+- Séparer le routage d'un espace de son identité visuelle.
+- Le slug sert à résoudre l'espace et à afficher son identité ; il ne constitue jamais une autorisation.
+- Les données restent cloisonnées par les politiques RLS existantes et les vérifications de rôle.
+- L'IFAP provisionne les espaces et choisit leurs slugs.
+- Un administrateur d'employeur modifie uniquement l'identité visuelle de sa propre organisation.
+
+## Modèle de données
+
+### `organization_sites`
+
+Table de routage et d'activation :
+- `organization_id` : clé primaire et FK vers `organizations.id`.
+- `slug` : identifiant URL unique, minuscule, alphanumérique et tirets.
+- `is_active` : autorise ou non l'accès public à l'espace.
+- dates de création et de modification.
+
+La lecture publique est limitée aux espaces actifs. Seuls les administrateurs de plateforme peuvent créer ou modifier le slug et l'activation.
+
+### `organization_branding`
+
+Table des éléments visuels :
+- `organization_id` : clé primaire et FK.
+- `display_name`, `welcome_text`.
+- `logo_path`, `background_path`.
+- `primary_color`, `secondary_color`.
+- dates de création et de modification.
+
+Les médias sont référencés par un chemin relatif au format `<organization_id>/<filename>`. Les chemins ne sont pas des URL libres.
+
+### Supabase Storage
+
+Bucket `organization-branding` :
+- public pour la lecture des logos et fonds affichés avant connexion ;
+- écriture, remplacement et suppression réservés aux administrateurs de la plateforme et aux administrateurs de l'organisation propriétaire ;
+- types autorisés : PNG, JPEG et WebP ;
+- taille maximale : 3 Mo par fichier.
+
+Les fichiers ne doivent contenir que des éléments graphiques publics. Aucun document personnel ou pédagogique ne doit être stocké dans ce bucket.
+
+## Résolution des espaces et navigation
+
+Le middleware Next.js devra :
+1. reconnaître le préfixe `/espace/:slug` ;
+2. résoudre le slug via `organization_sites` et vérifier que l'espace est actif ;
+3. transmettre le contexte d'organisation à l'application ;
+4. réécrire la requête vers la route interne existante sans perdre l'URL publique ;
+5. conserver le préfixe dans les liens, redirections de connexion/déconnexion, liens de catalogue et parcours.
+
+Le contexte d'organisation peut être transmis par un en-tête interne défini par le middleware. Cet en-tête ne doit jamais être accepté depuis le navigateur comme preuve d'autorisation. Toute opération métier reste vérifiée par Supabase Auth et RLS.
+
+Les pages internes existantes sont réutilisées : connexion, tableau de bord, catalogue, formations, espace agent, sessions, évaluations et attestations. Les liens internes seront centralisés via un helper de génération d'URL tenant-aware.
+
+Les routes publiques transversales (ex. vérification d'attestation) doivent être explicitement classées : globale ou rattachée à l'espace émetteur. Ne pas les réécrire aveuglément.
+
+## Personnalisation complète
+
+L'identité visuelle doit être appliquée à :
+- page de connexion ;
+- en-tête et navigation ;
+- tableau de bord employeur ;
+- catalogue et cartes de formation ;
+- espace agent et parcours ;
+- pages de détail, évaluations et attestations à l'écran.
+
+Les documents PDF et attestations pourront utiliser le logo et le nom de l'organisation émettrice lorsqu'ils sont générés pour cet employeur. Le branding ne doit pas remplacer les informations officielles de l'émetteur.
+
+Les couleurs sont exposées sous forme de variables CSS (par exemple `--tenant-primary` et `--tenant-secondary`). Des couleurs de secours et des contrastes lisibles sont conservés.
+
+## Administration
+
+Dans l'administration centrale IFAP :
+- création et activation d'un espace ;
+- attribution ou modification du slug ;
+- rattachement à une organisation existante ;
+- aperçu de l'espace.
+
+Dans l'administration de l'employeur :
+- dépôt du logo et de l'image de fond ;
+- choix des deux couleurs ;
+- nom affiché et texte d'accueil ;
+- prévisualisation avant publication.
+
+Un administrateur d'employeur ne peut pas modifier le slug, l'organisation rattachée, l'activation ni les données d'un autre employeur.
+
+## Lots de réalisation
+
+1. Fondations SQL et règles Storage.
+2. Résolution du slug et contexte tenant dans le middleware.
+3. Préfixage des liens et redirections sans casser les routes existantes.
+4. Interface d'administration et prévisualisation du branding.
+5. Application du thème à toutes les pages et documents.
+6. Tests de cloisonnement, tests d'accès public et déploiement progressif.
+
+## État au 30 novembre 2026
+
+- Audit initial du dépôt et de la base Supabase effectué.
+- Deux organisations existantes détectées : IFAP et une collectivité de démonstration.
+- Migration additive créée sur la branche `feat/multi-employer-branding` : `20261130180000_multi_employer_branding.sql`.
+- Cette migration n'est pas encore appliquée au projet Supabase.
+- Aucun déploiement Cloudflare n'a été effectué pour cette fonctionnalité.
+
+## Vérifications obligatoires avant mise en production
+
+- Un slug inconnu ou désactivé ne donne pas accès à un espace.
+- Un utilisateur de l'organisation A ne peut pas lire ou modifier les paramètres de B.
+- Un administrateur d'organisation ne peut pas modifier le slug ni activer/désactiver un espace.
+- Un visiteur non connecté peut charger uniquement les métadonnées visuelles publiées.
+- Les uploads ne sont possibles que dans le dossier UUID de l'organisation autorisée.
+- Les liens et redirections restent dans le bon espace.
+- Les routes SCORM, API, webhooks et vérification publique ne sont pas altérées par les réécritures.
+- Les contrastes des couleurs restent accessibles.
