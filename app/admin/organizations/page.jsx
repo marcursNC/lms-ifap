@@ -207,7 +207,7 @@ export default function OrganizationAdministration() {
               <td>{row.branding?.display_name || 'Non initialisée'}</td>
               <td>{row.hasOrgAdmin || row.site?.initial_admin_assigned_at ? 'Désigné' : 'À désigner'}</td>
               <td>{row.site ? <span className="badge">{row.site.is_active ? 'Actif' : 'Suspendu'}</span> : '—'}</td>
-              <td><div className="actions-inline">{row.site && !row.hasOrgAdmin && !row.site.initial_admin_assigned_at && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => { setAdminTarget(row); setAdminEmail(''); setError('') }}>Désigner admin</button>}{row.site && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => toggleSite(row)}>{row.site.is_active ? 'Suspendre' : 'Réactiver'}</button>}</div></td>
+              <td><div className="actions-inline">{row.site?.is_active && !row.hasOrgAdmin && !row.site.initial_admin_assigned_at && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => { setAdminTarget(row); setAdminEmail(''); setError('') }}>Désigner admin</button>}{row.site && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => toggleSite(row)}>{row.site.is_active ? 'Suspendre' : 'Réactiver'}</button>}</div></td>
             </tr>)}</tbody>
           </table>}
       </section>
