@@ -130,3 +130,13 @@ La page `/registration-settings` n'affiche que les organisations que l'utilisate
 - Les fiches en double ou une adresse déjà liée à un autre compte déclenchent un refus explicite.
 
 **Point de recette :** importer une fiche RH avec un e-mail, créer le compte agent avec cette adresse, confirmer l'e-mail, puis vérifier que l'approbation lie le compte à la fiche existante et ne crée pas une deuxième fiche.
+
+
+### Cycle de vie de l'affiliation
+
+L'annuaire distingue désormais :
+- **Désactiver / réactiver** : suspension temporaire de l'accès aux formations de cette fiche.
+- **Terminer l'affiliation** : clôture de la période d'emploi via la RPC `end_organization_affiliation`, visible pour les administrateurs de l'employeur et les administrateurs IFAP. L'historique reste conservé.
+- **Nouvelle affiliation** : après clôture, le même compte peut rejoindre un nouvel employeur. Le même `agent_id` est conservé entre les périodes.
+
+La recette SQL vérifie qu'un formateur ne peut pas clôturer une affiliation, qu'un administrateur autorisé le peut, puis que le compte peut être rattaché à un nouvel employeur sans créer de deuxième identité agent.
