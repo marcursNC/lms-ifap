@@ -51,6 +51,12 @@ export default function RegistrationSettingsPage() {
   }, [])
 
   async function save(organization, enabled, requiresApproval) {
+    if (requiresApproval === false && organization.registration_requires_approval === true) {
+      const confirmed = window.confirm(
+        "L'approbation automatique rattache immédiatement chaque agent après confirmation de son e-mail, sans validation par un administrateur. Confirmer ce choix ?"
+      )
+      if (!confirmed) return
+    }
     setBusy(organization.id)
     setError('')
     setMessage('')
@@ -80,6 +86,7 @@ export default function RegistrationSettingsPage() {
       </div>
       {error && <div className="error" role="alert">{error}</div>}
       {message && <div className="success" role="status">{message}</div>}
+          <p className="notice">L’approbation automatique crée le rattachement dès la confirmation de l’adresse e-mail. Utilise-la uniquement si l’employeur a validé ce mode de fonctionnement.</p>
       <section className="card">
         {loading ? <p>Chargement des paramètres…</p> : organizations.length ? (
           <div className="registration-list">
