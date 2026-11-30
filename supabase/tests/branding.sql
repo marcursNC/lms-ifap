@@ -115,10 +115,6 @@ select t.chk('provisionnement : branding initialisé','ifap_admin',
   $$select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$$,'1');
 
 -- Désignation atomique du premier administrateur via le rôle technique service_role.
-insert into auth.users(id,email) values
- ('a0000000-0000-0000-0000-000000000005','premier.admin@example.test'),
- ('a0000000-0000-0000-0000-000000000006','second.admin@example.test');
-
 set local role service_role;
 select public.assign_initial_organization_admin(
   :'provisioned_org_id'::uuid,
