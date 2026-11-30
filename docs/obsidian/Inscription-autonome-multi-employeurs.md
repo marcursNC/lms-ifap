@@ -268,3 +268,37 @@ Aucune modification de code applicatif, migration, configuration Auth, Edge Func
 ### Dernier état
 
 Le code est porté dans la branche d'intégration, mais le chantier n'est pas déclaré terminé tant que les workflows de la PR #5 n'ont pas tous abouti et que les parcours multi-employeurs n'ont pas été testés de bout en bout.
+
+## Validation complète de la convergence — 1er décembre 2026
+
+### Correctifs intégrés après les premiers essais
+
+- Les agents déjà titulaires d'un compte Auth peuvent demander une nouvelle affiliation sans recréer de compte ni de mot de passe.
+- Le callback vérifie que l'organisation portée par les métadonnées correspond bien au portail employeur utilisé ; les métadonnées Auth ne permettent pas de changer d'employeur en contournant le parcours.
+- Les invitations apprenant vérifient qu'il n'existe pas déjà une affiliation active auprès d'un autre employeur ; les affiliations multiples ambiguës sont bloquées.
+- Les fonctions d'invitation et de provisionnement exigent un administrateur plateforme actif.
+- Les changements de slug et d'activation du portail passent par la RPC `update_organization_site`, réservée à un administrateur plateforme actif. L'interface centrale utilise cette RPC ; les mises à jour directes navigateur ne sont plus autorisées par RLS.
+- Le test de synchronisation du slug exécute la mutation hors du helper de test transactionnel, puis vérifie séparément le slug du portail et celui de l'organisation.
+
+### Résultats automatisés verts
+
+- Workflow `LMS multi-employer validation` : run **46536200164** — Deno TypeScript des trois Edge Functions, helper tenant, rejeu de toutes les migrations PostgreSQL 17, tests RLS/Storage/roles et build Next.js : **succès**.
+- Workflow `Supabase SQL tests` : run **46536200105** — tests d'inscription autonome, rattachement RH, clôture et réaffiliation : **succès**.
+- Workflow `Next.js application build` : run **46536200185** — build Next.js et bundle OpenNext / Cloudflare Workers : **succès**.
+
+### État de la PR d'intégration
+
+- PR #5 : https://github.com/marcursNC/lms-ifap/pull/5
+- Branche : `integration/multi-employer-platform`.
+- PR laissée en brouillon ; aucune fusion effectuée.
+- La documentation `supabase/README.md` et `docs/architecture.md` a été mise à jour sur la branche.
+
+### Ce qui reste volontairement non réalisé
+
+- Aucun SQL n'a été appliqué au projet Supabase de production.
+- Aucune Edge Function n'a été déployée.
+- Aucune configuration Auth, URL de redirection ou secret SMTP n'a été modifié.
+- Les invitations et confirmations email réelles restent à tester en préproduction avec SMTP et URL publique configurés.
+- Les tests automatisés ne remplacent pas la recette navigateur des portails (agent, administrateur employeur, IFAP) et la vérification de l'isolation visuelle et fonctionnelle.
+
+**Conclusion :** convergence technique et validation automatisée réussies sur la branche d'intégration. Le prochain lot est la recette de préproduction, puis une décision explicite de fusion et de déploiement.
