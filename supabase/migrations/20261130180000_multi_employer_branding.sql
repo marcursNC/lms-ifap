@@ -130,6 +130,7 @@ select
   o.id,
   case
     when o.kind::text = 'ifap' then 'ifap'
+    when o.name = 'Collectivité de démonstration' then 'collectivite-demo'
     else 'organisation-' || left(replace(o.id::text, '-', ''), 8)
   end
 from public.organizations o
