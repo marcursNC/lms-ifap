@@ -200,8 +200,8 @@ Ordre recommandé :
 
 ### État des branches au constat
 
-- PR #2 — `feat/multi-employer-branding` : brouillon ouvert, 47 fichiers modifiés, non fusionnable à l'état constaté.
-- PR #4 — `feat/auto-inscription-multi-employeurs-clean` : brouillon ouvert, 23 fichiers modifiés, fusionnable à l'état constaté.
+- PR #2 — `feat/multi-employer-branding` : brouillon ouvert, 47 fichiers modifiés ; branche divergée de `main` (166 commits en avance, 4 en retard au contrôle du 1er décembre 2026).
+- PR #4 — `feat/auto-inscription-multi-employeurs-clean` : brouillon ouvert, 23 fichiers modifiés ; branche alignée sur `main` puis en avance de 99 commits après la mise à jour documentaire du 1er décembre 2026.
 - Aucune migration de la PR #4 appliquée en production.
 - Aucune Edge Function déployée en production.
 - Aucun déploiement ni changement de configuration Auth effectué pendant cette étape.
