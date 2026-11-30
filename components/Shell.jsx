@@ -16,6 +16,7 @@ const nav=[
  {key:'certificates',label:'Attestations',href:'/certificates',icon:'award'},
  {key:'branding',label:'Identité visuelle',href:'/settings/branding',icon:'palette'},
  {key:'organizations',label:'Employeurs',href:'/admin/organizations',icon:'building'},
+ {key:'members',label:'Membres',href:'/admin/members',icon:'users'},
 ]
 const LEARNER=['learner','catalog','certificates']
 const ROLES={learner:'Stagiaire',trainer:'Formateur',org_admin:'Administration',platform_admin:'Administration'}
@@ -27,7 +28,7 @@ export default function Shell({children,active}){
   const slug=tenantSlugFromPath(window.location.pathname)
   let organizationId=null
   if(slug){const {data:site}=await s.from('organization_sites').select('organization_id').eq('slug',slug).eq('is_active',true).maybeSingle();organizationId=site?.organization_id||null}
-  const {data:members,error}=await s.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',user.id)
+  const {data:members,error}=await s.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',user.id).eq('is_active',true)
   if(error)return
   const member=organizationId?(members||[]).find(x=>x.organization_id===organizationId):(members||[])[0]
   const platformAdmin=(members||[]).some(x=>x.role==='platform_admin')
@@ -45,7 +46,7 @@ export default function Shell({children,active}){
  const shellStyle={'--tenant-primary':branding?.primary_color||'#00747A','--tenant-secondary':branding?.secondary_color||'#00585C'}
  const learner=isLearnerAccount(role)
  // Tant que le rôle n'est pas connu, le menu reste vide : un stagiaire ne voit pas passer le menu d'administration.
- const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog'&&(x.key!=='branding'||['org_admin','platform_admin'].includes(role))&&(x.key!=='organizations'||role==='platform_admin'))
+ const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog'&&(x.key!=='branding'||['org_admin','platform_admin'].includes(role))&&(x.key!=='organizations'||role==='platform_admin')&&(x.key!=='members'||['org_admin','platform_admin'].includes(role)))
  return <div className="shell" style={shellStyle}>
   <a className="skip-link" href="#contenu">Aller au contenu</a>
   <header className="topbar">
