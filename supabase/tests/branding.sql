@@ -107,4 +107,11 @@ select t.chk('bucket branding présent et public','systeme',
 select n, case when ok then 'OK ' else 'ECHEC' end as resultat, nom, left(detail,100) detail
 from t.res where not ok order by n;
 select count(*) filter (where ok) as reussis, count(*) filter (where not ok) as echecs from t.res;
+do $f$
+begin
+  if exists (select 1 from t.res where not ok) then
+    raise exception 'La suite multi-employeurs contient des contrôles en échec.';
+  end if;
+end
+$f$;
 rollback;
