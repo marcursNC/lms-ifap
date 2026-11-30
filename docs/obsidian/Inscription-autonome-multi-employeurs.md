@@ -117,3 +117,16 @@ La page `/registration-settings` n'affiche que les organisations que l'utilisate
 
 
 **Validation finale du lot :** tests SQL réussis sur PostgreSQL 16 jetable (run GitHub Actions `46518832454`), build Next.js et bundle OpenNext/Cloudflare Workers réussis (run `46518832507`). Le code applicatif et la migration restent dans la PR #4 en brouillon ; aucune modification de la base de production.
+
+
+## Gestion des agents — lot complémentaire
+
+- `/learners` : annuaire avec filtre employeur, recherche et filtre actif/inactif.
+- Création et modification des fiches agents.
+- Désactivation/réactivation de la fiche d'affiliation, sans suppression de l'historique.
+- Import CSV RH (modèle téléchargeable, séparateur `; ` ou `,`, jusqu'à 1 000 lignes et 2 Mo).
+- L'import ne crée pas de compte Auth et n'envoie aucun mot de passe.
+- Lors de l'inscription autonome, une adresse e-mail confirmée permet de retrouver et lier la fiche RH préimportée plutôt que de créer un doublon.
+- Les fiches en double ou une adresse déjà liée à un autre compte déclenchent un refus explicite.
+
+**Point de recette :** importer une fiche RH avec un e-mail, créer le compte agent avec cette adresse, confirmer l'e-mail, puis vérifier que l'approbation lie le compte à la fiche existante et ne crée pas une deuxième fiche.
