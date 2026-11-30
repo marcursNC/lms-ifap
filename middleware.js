@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 
 export async function middleware(request) {
   const requestHeaders = new Headers(request.headers)
-  // Ces en-têtes sont internes : ne jamais accepter leur valeur depuis le navigateur.
+  // Les valeurs reçues du navigateur ne sont jamais considérées comme fiables.
   requestHeaders.delete('x-lms-organization-id')
   requestHeaders.delete('x-lms-organization-slug')
 
@@ -14,39 +14,50 @@ export async function middleware(request) {
     {
       cookies: {
         getAll: () => request.cookies.getAll(),
-        setAll: (cookies) => cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options)),
+        setAll: (cookiesToSet) => {
+          // Met à jour le contexte de la requête et les cookies de réponse
+          // selon le modèle SSR recommandé par Supabase.
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          response = NextResponse.next({ request: { headers: requestHeaders } })
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+        },
       },
     }
   )
 
+  // Rafraîchit la session avant toute lecture protégée par RLS.
+  await supabase.auth.getUser()
+
   const match = request.nextUrl.pathname.match(/^\/espace\/([a-z0-9-]+)(\/.*)?$/i)
-  if (match) {
-    const slug = match[1].toLowerCase()
-    const { data: site, error } = await supabase
-      .from('organization_sites')
-      .select('organization_id, slug')
-      .eq('slug', slug)
-      .eq('is_active', true)
-      .maybeSingle()
+  if (!match) return response
 
-    if (error) {
-      return new NextResponse('Impossible de vérifier cet espace pour le moment.', { status: 503 })
-    }
-    if (!site) {
-      return new NextResponse('Cet espace de formation est introuvable ou désactivé.', { status: 404 })
-    }
+  const slug = match[1].toLowerCase()
+  const { data: site, error } = await supabase
+    .from('organization_sites')
+    .select('organization_id, slug')
+    .eq('slug', slug)
+    .eq('is_active', true)
+    .maybeSingle()
 
-    requestHeaders.set('x-lms-organization-id', site.organization_id)
-    requestHeaders.set('x-lms-organization-slug', site.slug)
-
-    const destination = request.nextUrl.clone()
-    destination.pathname = match[2] || '/'
-    response = NextResponse.rewrite(destination, { request: { headers: requestHeaders } })
+  if (error) {
+    const unavailable = new NextResponse('Impossible de vérifier cet espace pour le moment.', { status: 503 })
+    response.cookies.getAll().forEach(cookie => unavailable.cookies.set(cookie))
+    return unavailable
+  }
+  if (!site) {
+    const missing = new NextResponse('Cet espace de formation est introuvable ou désactivé.', { status: 404 })
+    response.cookies.getAll().forEach(cookie => missing.cookies.set(cookie))
+    return missing
   }
 
-  // Rafraîchit la session Supabase sur les pages tenant et les routes globales.
-  await supabase.auth.getUser()
-  return response
+  requestHeaders.set('x-lms-organization-id', site.organization_id)
+  requestHeaders.set('x-lms-organization-slug', site.slug)
+
+  const destination = request.nextUrl.clone()
+  destination.pathname = match[2] || '/'
+  const rewritten = NextResponse.rewrite(destination, { request: { headers: requestHeaders } })
+  response.cookies.getAll().forEach(cookie => rewritten.cookies.set(cookie))
+  return rewritten
 }
 
 export const config = {
