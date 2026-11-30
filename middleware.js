@@ -59,6 +59,7 @@ export async function middleware(request) {
       .from('organization_members')
       .select('organization_id, role')
       .eq('user_id', user.id)
+      .eq('is_active', true)
 
     if (membershipError) {
       const unavailable = new NextResponse('Impossible de vérifier vos droits sur cet espace.', { status: 503 })
