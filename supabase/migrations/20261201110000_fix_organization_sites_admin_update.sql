@@ -53,6 +53,12 @@ begin
     raise exception 'Espace employeur introuvable.'
       using errcode = 'P0002';
   end if;
+
+  if p_slug is not null then
+    update public.organizations
+       set slug = p_slug
+     where id = p_organization_id;
+  end if;
 end;
 $function$;
 
