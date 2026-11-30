@@ -48,6 +48,14 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+  begin
+    perform public.update_organization_registration_settings(
+      '10000000-0000-0000-0000-000000000021',true,false
+    );
+    raise exception 'Une personne anonyme ne doit pas modifier les paramètres';
+  exception when insufficient_privilege then
+    null;
+  end;
 end $$;
 reset role;
 
