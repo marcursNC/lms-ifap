@@ -205,3 +205,30 @@ Ordre recommandé :
 - Aucune migration de la PR #4 appliquée en production.
 - Aucune Edge Function déployée en production.
 - Aucun déploiement ni changement de configuration Auth effectué pendant cette étape.
+
+
+## Audit d'intégration — 1er décembre 2026
+
+### État vérifié en direct
+
+- Projet Supabase LMS-IFAP : actif, PostgreSQL 17.6.1, région ap-southeast-2.
+- Dernière migration réellement appliquée en production : 20261129185211_lot2_espace_agent.
+- Les migrations de marque blanche et de gestion des membres de la PR #2 ne sont pas présentes dans l'historique de production.
+- La migration d'inscription autonome de la PR #4 n'est pas présente en production.
+- Supabase ne déclare actuellement aucune Edge Function déployée (list_edge_functions retourne une liste vide).
+- PR #2 : branche feat/multi-employer-branding, 166 commits en avance et 4 en retard sur main au moment du contrôle ; le diff comporte 47 fichiers.
+- PR #4 : branche feat/auto-inscription-multi-employeurs-clean, 98 commits en avance sur main, sans retard ; le diff comporte 23 fichiers.
+
+### Conséquence
+
+La PR #2 n'est pas une simple réserve de trois fonctions isolées : elle apporte aussi un modèle de routage et de marque blanche (organization_sites / organization_branding), un middleware tenant-aware, des migrations de provisionnement et de gestion des membres, et une interface d'administration.
+
+La PR #4 s'appuie sur un autre modèle de slug (organizations.slug) et sur un callback d'inscription général. Copier directement les Edge Functions de la PR #2 dans la branche de la PR #4 serait incorrect : elles dépendent de organization_sites, des URL /espace/<slug>/auth/callback, de organization_members.is_active et des RPC introduites par les migrations de la PR #2.
+
+### Décision technique pour la suite
+
+Ne pas fusionner la PR #2 dans la PR #4 et ne pas déployer ses fonctions en l'état.
+
+Le prochain lot doit être une convergence des deux branches, en commençant par une matrice de compatibilité des schémas et des routes, puis par une branche d'intégration dédiée créée à partir de la base la plus récente. Cette convergence devra retenir un seul mécanisme de slug et une seule stratégie de callback, puis intégrer les fonctions d'invitation après adaptation et tests.
+
+Aucune modification de code applicatif, migration, configuration Auth, Edge Function ou déploiement n'a été effectué pendant cet audit. La production est restée inchangée.
