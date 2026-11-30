@@ -42,9 +42,12 @@ begin
     elsif qui <> 'systeme' then set local role authenticated; end if;
     execute q; get diagnostics n = row_count;
     reset role;
-  exception when others then
-    err := sqlerrm; code := sqlstate; reset role;
+    raise exception using errcode='ZZ999';
+  exception
+    when sqlstate 'ZZ999' then null;
+    when others then err := sqlerrm; code := sqlstate;
   end;
+  reset role;
   res := case
     when attendu='ok' then err is null and n>0
     when attendu='refus' then (err is null and n=0) or coalesce(code in ('42501','P0001','23505','23514'),false)
