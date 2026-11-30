@@ -137,6 +137,6 @@ La page `/registration-settings` n'affiche que les organisations que l'utilisate
 L'annuaire distingue désormais :
 - **Désactiver / réactiver** : suspension temporaire de l'accès aux formations de cette fiche.
 - **Terminer l'affiliation** : clôture de la période d'emploi via la RPC `end_organization_affiliation`, visible pour les administrateurs de l'employeur et les administrateurs IFAP. L'historique reste conservé.
-- **Nouvelle affiliation** : après clôture, le même compte peut rejoindre un nouvel employeur. Le même `agent_id` est conservé entre les périodes.
+- **Nouvelle affiliation** : après clôture, le même compte peut rejoindre un nouvel employeur. Le même `agent_id` est conservé entre les périodes. Le rôle `learner` est retiré de l'ancien employeur et créé pour le nouvel employeur ; les données pédagogiques personnelles restent accessibles.
 
 La recette SQL vérifie qu'un formateur ne peut pas clôturer une affiliation, qu'un administrateur autorisé le peut, puis que le compte peut être rattaché à un nouvel employeur sans créer de deuxième identité agent.
