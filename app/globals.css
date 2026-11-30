@@ -289,3 +289,42 @@ form.card{margin-bottom:18px}
 .quick span{font-size:14px;color:var(--muted)}
 
 .notice{background:#E2F6F7;border-left:4px solid #00B2B8;color:#00585C;padding:12px 14px;border-radius:10px}
+
+.registration-foot{margin:20px 0 0;font-size:13px;color:#575756}
+.registration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.registration-card{max-width:560px}
+.registration-list{display:grid;gap:0}
+.registration-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:17px 0;border-bottom:1px solid var(--line)}
+.registration-row:last-child{border-bottom:0}
+.registration-person{display:grid;gap:4px;min-width:0}
+.registration-person span,.registration-person small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:600px){.registration-grid{grid-template-columns:1fr}.registration-row{align-items:flex-start;flex-direction:column}}
+
+.registration-settings-controls{display:grid;grid-template-columns:auto minmax(190px,220px);align-items:center;gap:14px}
+.registration-settings-controls label{display:flex;align-items:center;gap:8px;margin:0}
+.registration-settings-controls label:last-of-type{display:grid;gap:5px}
+.registration-settings-controls input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:700px){.registration-settings-controls{grid-template-columns:1fr;width:100%}}
+
+/* Gestion des agents : recherche, import CSV et édition en ligne */
+.import-panel{margin-bottom:18px}
+.import-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.file-control{display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.file-control input{max-width:260px}
+.learner-filters{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,2fr) minmax(150px,1fr);gap:12px;margin:14px 0 18px}
+.learner-filters label,.inline-edit{display:grid;gap:6px}
+.learner-table-wrap{overflow-x:auto}
+.learner-table-wrap .table{min-width:850px}
+.learner-actions{flex-wrap:wrap;min-width:190px}
+.inline-edit{min-width:190px}
+.inline-edit input{width:100%;min-width:0}
+.import-errors{margin-top:12px;color:var(--danger,#a33)}
+.import-errors li{margin:4px 0}
+@media(max-width:760px){
+ .learner-filters{grid-template-columns:1fr}
+ .import-controls{align-items:flex-start;flex-direction:column}
+ .section-head{align-items:flex-start;gap:12px;flex-wrap:wrap}
+}
+
+.btn.danger{background:#fff1f0;border-color:#b42318;color:#b42318}
+.btn.danger:hover{background:#ffe4e2;border-color:#912018;color:#912018}

@@ -24,3 +24,18 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 `20261129181619_lot2_fondations.sql` (lot 2, étape 1 : périodes chez un employeur) : appliquée en production le 30/11/2026. Tests : `tests/run.sh rattachements`. Retour arrière dans `rollback/`, refusé dès qu’une période est fermée.
 
 `20261129185211_lot2_espace_agent.sql` (lot 2, étape 2 : « Mes employeurs » et évaluation rattachée à l’inscription) : appliquée en production le 30/11/2026. Tests : `tests/run.sh espace_agent`. Retour arrière dans `rollback/`, après retour à la version précédente de l’application.
+
+
+## Inscription autonome multi-employeurs — en revue
+
+- `20261201090000_inscription_autonome_multi_employeurs.sql` : slugs des organisations existantes et nouvelles, activation des inscriptions, demandes de rattachement, validation par l'administrateur employeur et mode automatique optionnel. **Préparée sur une branche, non appliquée en production.**
+- Tests `tests/inscription.sql` : réussis via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`), incluant les valeurs par défaut, la visibilité publique, le refus des e-mails non confirmés, le cloisonnement, le rattachement à une fiche RH existante, la clôture d'une affiliation et le transfert de droits.
+- Build Next.js : réussi via `.github/workflows/app-build.yml`.
+- Avant merge : revue finale des privilèges/RLS, configuration de l'URL `/auth/callback` dans Supabase Auth et recette de bout en bout en préproduction.
+
+
+### Gestion des agents par employeur
+
+La page `/learners` permet la recherche, la modification, l'activation/désactivation et l'import CSV des fiches agents. L'import crée des fiches sans compte Auth ; l'inscription autonome peut ensuite rattacher le compte confirmé à la fiche RH existante. Les tests d'inscription couvrent le rattachement sans doublon. Les écritures restent soumises aux politiques RLS et aux triggers de protection des affiliations.
+
+La RPC `end_organization_affiliation` permet à un administrateur employeur ou IFAP de terminer une période sans supprimer l'historique. Les périodes successives d'un même compte réutilisent le même `agent_id`. La clôture retire le rôle `learner` de l'ancien employeur ; les données propres de l'agent restent accessibles.
