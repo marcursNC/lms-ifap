@@ -123,6 +123,8 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Helper de navigation tenant-aware, `TenantProvider` et composant `TenantLink` ajoutés ; le slug transmis par le middleware est injecté dans le layout serveur et les liens internes conservent le préfixe sans dépendre de `usePathname`.
 - Page de connexion et Shell commencent à utiliser l'identité visuelle de l'organisation.
 - Page d'administration `Paramètres > Identité visuelle` créée avec dépôt par glisser-déposer, couleurs, texte d'accueil et aperçu.
+- Administration centrale `/admin/organizations` ajoutée : liste des employeurs, création atomique d'un espace (organisation + slug + branding initial), activation et suspension.
+- Fonction SQL `provision_organization` en `SECURITY INVOKER`, limitée à `platform_admin` et soumise aux politiques RLS existantes ; tests de refus pour un administrateur d'organisation et de création complète.
 - Tests SQL de la migration, de l'isolation Storage et tests unitaires du helper d'URL ajoutés.
 - Tests du helper d'URL : 3 tests / 7 assertions réussis sous Node.js 22.
 - Suite SQL (migration, RLS et isolation Storage) réussie sur PostgreSQL 17 dans GitHub Actions ; la suite échoue explicitement si une assertion échoue.
