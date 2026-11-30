@@ -59,7 +59,7 @@ export default function OrganizationAdministration() {
       supabase.from('organizations').select('id,name,kind,created_at').order('name'),
       supabase.from('organization_sites').select('organization_id,slug,is_active,initial_admin_assigned_at'),
       supabase.from('organization_branding').select('organization_id,display_name'),
-      supabase.from('organization_members').select('organization_id,role'),
+      supabase.from('organization_members').select('organization_id,role').eq('is_active', true),
     ])
     if (orgError || sitesError || brandsError || membersError) {
       setError((orgError || sitesError || brandsError || membersError).message)
