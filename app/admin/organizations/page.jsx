@@ -150,9 +150,11 @@ export default function OrganizationAdministration() {
     setError('')
     setMessage('')
     setBusy(true)
-    const { error: updateError } = await createClient().from('organization_sites')
-      .update({ is_active: !row.site.is_active, updated_at: new Date().toISOString() })
-      .eq('organization_id', row.id)
+    const { error: updateError } = await createClient().rpc('update_organization_site', {
+      p_organization_id: row.id,
+      p_slug: null,
+      p_is_active: !row.site.is_active,
+    })
     if (updateError) setError(updateError.message)
     else setMessage(`Espace ${row.site.is_active ? 'suspendu' : 'réactivé'}.`)
     await load()
