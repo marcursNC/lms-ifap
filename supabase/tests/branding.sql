@@ -76,9 +76,9 @@ select t.chk('apprenant A : branding interdit','a_learner',
 
 -- Diagnostic des droits de la plateforme avant la modification du slug.
 select t.chk('admin IFAP : rôle plateforme actif','ifap_admin',
-  $select 1 where app_private.is_platform_admin()$,'1');
+  $q$select 1 where app_private.is_platform_admin()$q$,'1');
 select t.chk('admin IFAP : lit sa configuration URL','ifap_admin',
-  $select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001'$,'1');
+  $q$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001'$q$,'1');
 
 -- Seule la plateforme peut modifier les slugs et l'activation.
 select t.chk('admin A : slug non modifiable','a_admin',
