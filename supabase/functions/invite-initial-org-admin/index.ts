@@ -1,0 +1,160 @@
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Content-Type': 'application/json',
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders })
+}
+
+function isExistingEmail(error: { code?: string; message?: string } | null) {
+  if (!error) return false
+  return error.code === 'email_exists'
+    || /already (been )?(registered|exists)|email.*already/i.test(error.message || '')
+}
+
+async function findUserByEmail(admin: ReturnType<typeof createClient>, email: string) {
+  // Auth Admin API does not expose a direct email lookup. Paginate only on the
+  // uncommon path where inviteUserByEmail reports that the account already exists.
+  for (let page = 1; page <= 200; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 })
+    if (error) throw error
+    const match = data.users.find(user => user.email?.toLowerCase() === email)
+    if (match) return match
+    if (data.users.length < 100) return null
+  }
+  throw new Error('Recherche du compte interrompue après 20 000 utilisateurs. Contactez l’administration technique.')
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (request.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405)
+
+  const authorization = request.headers.get('Authorization')
+  const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1]
+  if (!token) return json({ error: 'Authentification requise.' }, 401)
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const publicAppUrl = Deno.env.get('LMS_PUBLIC_URL')
+
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !publicAppUrl) {
+    return json({ error: 'Configuration serveur incomplète (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, LMS_PUBLIC_URL).' }, 500)
+  }
+
+  let appUrl: URL
+  try {
+    appUrl = new URL(publicAppUrl)
+    if (appUrl.protocol !== 'https:' && appUrl.hostname !== 'localhost') throw new Error('HTTPS requis')
+    if (appUrl.pathname !== '/' || appUrl.search || appUrl.hash) throw new Error('LMS_PUBLIC_URL doit être une origine sans chemin')
+  } catch {
+    return json({ error: 'LMS_PUBLIC_URL doit être une URL HTTPS valide, sans chemin.' }, 500)
+  }
+
+  let payload: { organization_id?: string; email?: string }
+  try {
+    payload = await request.json()
+  } catch {
+    return json({ error: 'Corps JSON invalide.' }, 400)
+  }
+
+  const organizationId = payload.organization_id?.trim()
+  const email = payload.email?.trim().toLowerCase()
+  if (!organizationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)) {
+    return json({ error: 'Identifiant d’organisation invalide.' }, 400)
+  }
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ error: 'Adresse email invalide.' }, 400)
+  }
+
+  const callerClient = createClient(supabaseUrl, anonKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  })
+  const { data: callerData, error: callerError } = await callerClient.auth.getUser(token)
+  if (callerError || !callerData.user) return json({ error: 'Session invalide ou expirée.' }, 401)
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
+  const { data: platformMembership, error: platformError } = await admin
+    .from('organization_members')
+    .select('id')
+    .eq('user_id', callerData.user.id)
+    .eq('role', 'platform_admin')
+    .limit(1)
+    .maybeSingle()
+
+  if (platformError) return json({ error: 'Impossible de vérifier les droits de plateforme.' }, 500)
+  if (!platformMembership) return json({ error: 'Opération réservée à l’administration centrale IFAP.' }, 403)
+
+  const { data: site, error: siteError } = await admin
+    .from('organization_sites')
+    .select('organization_id,slug,is_active,initial_admin_assigned_at')
+    .eq('organization_id', organizationId)
+    .maybeSingle()
+
+  if (siteError) return json({ error: 'Impossible de vérifier l’espace employeur.' }, 500)
+  if (!site || !site.is_active) return json({ error: 'Espace employeur introuvable ou inactif.' }, 404)
+  if (site.initial_admin_assigned_at) return json({ error: 'Un administrateur initial a déjà été désigné pour cet espace.' }, 409)
+
+  const { data: existingAdmins, error: adminsError } = await admin
+    .from('organization_members')
+    .select('id')
+    .eq('organization_id', organizationId)
+    .eq('role', 'org_admin')
+    .limit(1)
+
+  if (adminsError) return json({ error: 'Impossible de vérifier les administrateurs existants.' }, 500)
+  if (existingAdmins?.length) return json({ error: 'Cet espace possède déjà un administrateur. Utilisez la gestion des membres.' }, 409)
+
+  const redirectTo = new URL(`/espace/${site.slug}/auth/callback`, appUrl.origin)
+  redirectTo.searchParams.set('next', '/')
+
+  let invitedUser = null
+  let createdByInvitation = false
+  const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo: redirectTo.toString(),
+  })
+
+  if (!inviteError && inviteData.user) {
+    invitedUser = inviteData.user
+    createdByInvitation = true
+  } else if (isExistingEmail(inviteError)) {
+    try {
+      invitedUser = await findUserByEmail(admin, email)
+    } catch (error) {
+      return json({ error: error.message || 'Impossible de retrouver le compte existant.' }, 500)
+    }
+    if (!invitedUser) return json({ error: 'Cette adresse existe déjà dans Auth, mais le compte est introuvable via la pagination. Contactez l’administration technique.' }, 409)
+  } else {
+    return json({ error: inviteError?.message || 'L’invitation email a échoué.' }, 400)
+  }
+
+  const { error: assignError } = await admin.rpc('assign_initial_organization_admin', {
+    p_organization_id: organizationId,
+    p_user_id: invitedUser.id,
+  })
+
+  if (assignError) {
+    // Si une course concurrente a gagné, supprimer le compte fraîchement créé
+    // évite de laisser une invitation sans affiliation.
+    if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
+    return json({ error: assignError.message || 'Impossible d’attribuer le rôle administrateur.' }, 409)
+  }
+
+  return json({
+    success: true,
+    email,
+    invited: createdByInvitation,
+    message: createdByInvitation
+      ? 'Invitation envoyée. Le premier administrateur pourra définir son mot de passe depuis le lien reçu.'
+      : 'Le compte existant a été rattaché comme administrateur. Il peut se connecter avec ses identifiants habituels.',
+  })
+})
