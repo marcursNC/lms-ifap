@@ -57,7 +57,7 @@ export default function OrganizationAdministration() {
 
     const [{ data: organizations, error: orgError }, { data: sites, error: sitesError }, { data: brands, error: brandsError }, { data: memberships, error: membersError }] = await Promise.all([
       supabase.from('organizations').select('id,name,kind,created_at').order('name'),
-      supabase.from('organization_sites').select('organization_id,slug,is_active'),
+      supabase.from('organization_sites').select('organization_id,slug,is_active,initial_admin_assigned_at'),
       supabase.from('organization_branding').select('organization_id,display_name'),
       supabase.from('organization_members').select('organization_id,role'),
     ])
