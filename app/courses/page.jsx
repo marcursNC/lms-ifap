@@ -1,5 +1,5 @@
 'use client'
-import Link from 'next/link'
+import Link from '../../components/TenantLink'
 import {useEffect,useState} from 'react'
 import Shell from '../../components/Shell'
 import {createClient} from '../../lib/supabase-browser'
