@@ -1,4 +1,5 @@
 'use client'
+import {tenantPath} from '../../../../lib/tenant-path.mjs'
 
 import Link from '../../../../components/TenantLink'
 import { useEffect, useRef, useState } from 'react'
@@ -24,7 +25,7 @@ export default function CourseEvaluations() {
   async function load() {
     const s = createClient()
     const { data: { user } } = await s.auth.getUser()
-    if (!user) { location.href = '/login'; return }
+    if (!user) { location.href = tenantPath('/login', window.location.pathname); return }
     const [c, me] = await Promise.all([
       s.from('courses').select('id,title,owner_organization_id').eq('id', id).maybeSingle(),
       s.from('organization_members').select('organization_id,role').eq('user_id', user.id)
