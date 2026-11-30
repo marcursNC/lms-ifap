@@ -29,7 +29,7 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 ## Inscription autonome multi-employeurs — en revue
 
 - `20261201090000_inscription_autonome_multi_employeurs.sql` : slugs des organisations existantes et nouvelles, activation des inscriptions, demandes de rattachement, validation par l'administrateur employeur et mode automatique optionnel. **Préparée sur une branche, non appliquée en production.**
-- Tests `tests/inscription.sql` : réussis via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`), incluant les valeurs par défaut, la visibilité publique, le refus des e-mails non confirmés et le cloisonnement des demandes.
+- Tests `tests/inscription.sql` : réussis via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`), incluant les valeurs par défaut, la visibilité publique, le refus des e-mails non confirmés, le cloisonnement, le rattachement à une fiche RH existante, la clôture d'une affiliation et le transfert de droits.
 - Build Next.js : réussi via `.github/workflows/app-build.yml`.
 - Avant merge : revue finale des privilèges/RLS, configuration de l'URL `/auth/callback` dans Supabase Auth et recette de bout en bout en préproduction.
 
