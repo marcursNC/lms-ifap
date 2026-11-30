@@ -1,5 +1,5 @@
-do $$ declare r text; begin foreach r in array array['anon','authenticated','service_role'] loop
- begin execute format('create role %I nologin',r); exception when duplicate_object then null; end; end loop; end $;
+do $roles$ declare r text; begin foreach r in array array['anon','authenticated','service_role'] loop
+ begin execute format('create role %I nologin',r); exception when duplicate_object then null; end; end loop; end $roles$;
 alter role service_role bypassrls;
 create schema auth;
 create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb, created_at timestamptz default now());
