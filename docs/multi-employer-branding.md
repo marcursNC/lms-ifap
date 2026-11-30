@@ -162,3 +162,40 @@ Elle utilise les variables gérées par Supabase : `SUPABASE_URL`, une clé publ
 L'URL de redirection `/espace/<slug>/auth/callback` doit être autorisée dans les URL de redirection Supabase Auth. Les emails d'invitation dépendent de la configuration SMTP et du modèle d'email Auth du projet.
 
 La migration `20261130210000_initial_employer_admin.sql` ajoute le marqueur de première attribution et la fonction SQL `assign_initial_organization_admin`. Cette fonction est `SECURITY INVOKER`, refuse tout appel autre que `service_role`, et attribue le rôle et le marqueur dans une même transaction.
+
+## Gestion des membres par employeur
+
+La migration `20261130220000_manage_organization_members.sql` ajoute un statut `organization_members.is_active` indépendant du compte Auth global.
+
+### Rôles
+- `platform_admin` : administration transversale de la plateforme, attribuable uniquement par un autre administrateur de plateforme.
+- `org_admin` : gestion des membres de son propre employeur.
+- `trainer` : accès aux fonctions de formation autorisées par les politiques RLS.
+- `learner` : accès à l'espace apprenant ; une fiche apprenant rattachée est nécessaire.
+
+### Invitations et rattachement
+L'Edge Function `manage-organization-member` vérifie le JWT, l'appartenance active et le rôle de l'appelant, puis utilise Auth Admin côté serveur :
+- nouveau compte : invitation par email ;
+- compte existant : rattachement à l'employeur sans modifier ses identifiants ;
+- rôle apprenant : création ou rattachement d'une fiche apprenant dans l'organisation ;
+- aucune clé `service_role` n'est exposée au navigateur.
+
+Variables attendues côté fonction : mêmes clés Supabase que les autres fonctions d'administration et `LMS_PUBLIC_URL`. Le callback d'invitation conserve le préfixe `/espace/:slug`.
+
+### Suspension et protection
+La suspension est locale à l'employeur : elle ne supprime pas le compte Auth et ne modifie pas les affiliations dans les autres organisations. Les fonctions RLS `is_org_member` et `is_platform_admin` ignorent les affiliations inactives. L'espace apprenant et l'accès aux formations de la période courante tiennent également compte de cette suspension ; les périodes closes restent consultables.
+
+Un déclencheur transactionnel empêche de suspendre, rétrograder ou supprimer le dernier administrateur actif d'un employeur ou le dernier administrateur de plateforme. Les RPC `set_organization_member_role` et `set_organization_member_active` contrôlent le périmètre avant toute modification.
+
+### Interface
+- Route : `/espace/:slug/admin/members`.
+- Un `org_admin` ne voit que les membres de son employeur.
+- Un `platform_admin` peut choisir l'organisation et dispose d'une vue transversale.
+- Les rôles et le statut sont modifiables depuis la liste.
+- La page `Apprenants` conserve la gestion des fiches apprenants ; la fonction d'invitation crée ou rattache la fiche lorsqu'un utilisateur est invité avec le rôle apprenant.
+
+### Tests
+La suite `supabase/tests/branding.sql` couvre les rôles, les frontières d'organisation, la suspension/réactivation et la protection du dernier administrateur. Elle est exécutée dans le workflow GitHub Actions PostgreSQL 17. La vérification Deno couvre aussi la nouvelle Edge Function.
+
+### Limites avant production
+La migration n'est pas appliquée en production et la fonction Edge n'est pas déployée. Avant toute mise en service : vérifier la configuration SMTP, `LMS_PUBLIC_URL`, les URL de redirection Supabase Auth et le parcours réel d'invitation. Ne pas exposer les clés secrètes au client.
