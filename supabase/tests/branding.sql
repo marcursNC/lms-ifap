@@ -143,27 +143,27 @@ select t.chk('administrateur plateforme connecté : appel direct refusé','ifap_
 
 -- Gestion des membres : rôles contrôlés, suspension locale et protection du dernier admin.
 select t.chk('admin A : peut promouvoir un apprenant en formateur','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'trainer'::public.member_role)$,'ok');
+  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'trainer'::public.member_role)$$,'ok');
 select t.chk('admin A : peut réattribuer le rôle apprenant','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'learner'::public.member_role)$,'ok');
+  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'learner'::public.member_role)$$,'ok');
 select t.chk('admin A : ne peut pas attribuer platform_admin','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'platform_admin'::public.member_role)$,'refus');
+  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'platform_admin'::public.member_role)$$,'refus');
 select t.chk('admin A : ne peut pas gérer un membre de B','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000004' and organization_id='10000000-0000-0000-0000-000000000003'),'trainer'::public.member_role)$,'refus');
+  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000004' and organization_id='10000000-0000-0000-0000-000000000003'),'trainer'::public.member_role)$$,'refus');
 select t.chk('admin A : ne peut pas suspendre le dernier admin de A','a_admin',
-  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000002' and organization_id='10000000-0000-0000-0000-000000000002'),false)$,'refus');
+  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000002' and organization_id='10000000-0000-0000-0000-000000000002'),false)$$,'refus');
 select t.chk('admin A : peut suspendre un membre de A','a_admin',
-  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),false)$,'ok');
+  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),false)$$,'ok');
 select t.chk('membre suspendu : ne détient plus de droit dans A','a_learner',
-  $$select 1 where app_private.is_org_member('10000000-0000-0000-0000-000000000002')$,'0');
+  $$select 1 where app_private.is_org_member('10000000-0000-0000-0000-000000000002')$$,'0');
 select t.chk('membre suspendu : affiliation déclarée inactive','a_learner',
-  $$select 1 from public.my_affiliations() where organization_id='10000000-0000-0000-0000-000000000002' and not is_active$,'1');
+  $$select 1 from public.my_affiliations() where organization_id='10000000-0000-0000-0000-000000000002' and not is_active$$,'1');
 select t.chk('admin A : peut réactiver un membre de A','a_admin',
-  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),true)$,'ok');
+  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),true)$$,'ok');
 select t.chk('membre réactivé : droits restaurés dans A','a_learner',
-  $$select 1 where app_private.is_org_member('10000000-0000-0000-0000-000000000002')$,'1');
+  $$select 1 where app_private.is_org_member('10000000-0000-0000-0000-000000000002')$$,'1');
 select t.chk('plateforme : impossible de supprimer le dernier platform_admin','ifap_admin',
-  $$delete from public.organization_members where organization_id='10000000-0000-0000-0000-000000000001' and user_id='a0000000-0000-0000-0000-000000000001'$,'refus');
+  $$delete from public.organization_members where organization_id='10000000-0000-0000-0000-000000000001' and user_id='a0000000-0000-0000-0000-000000000001'$$,'refus');
 
 -- Contrôle de la configuration du bucket public réservé aux médias de marque.
 select t.chk('bucket branding présent et public','systeme',
