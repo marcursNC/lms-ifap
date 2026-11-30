@@ -75,7 +75,7 @@ L'inscription autonome est désactivée par défaut pour toutes les organisation
 - [ ] Déploiement production
 - [ ] Routage des domaines personnalisés et charte graphique par employeur
 
-**Branche de travail :** `feat/auto-inscription-multi-employeurs`
+**Branche de travail :** `feat/auto-inscription-multi-employeurs-clean`
 
 **Documentation technique :** [[../inscription-autonome-multi-employeurs]]
 
