@@ -1,0 +1,59 @@
+name: LMS multi-employer validation
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'tests/tenant-path.test.mjs'
+      - '.github/workflows/multi-employer-tests.yml'
+  push:
+    branches:
+      - feat/multi-employer-branding
+    paths:
+      - 'supabase/**'
+      - 'tests/tenant-path.test.mjs'
+      - '.github/workflows/multi-employer-tests.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test tenant URL helper
+        run: node --test tests/tenant-path.test.mjs
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run migrations and branding security tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          chmod +x supabase/tests/run.sh
+          supabase/tests/run.sh branding
