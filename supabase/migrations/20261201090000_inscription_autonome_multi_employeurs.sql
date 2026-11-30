@@ -19,7 +19,8 @@ alter table public.organizations
 
 -- Vue publique strictement limitée aux informations nécessaires au formulaire d'inscription.
 create policy organizations_registration_public on public.organizations
-  for select to anon using (registration_enabled and slug is not null);
+  for select to anon, authenticated using (registration_enabled and slug is not null);
+revoke select on public.organizations from anon;
 grant select (id, name, slug) on public.organizations to anon;
 create view public.registration_organizations
   with (security_invoker = true) as
