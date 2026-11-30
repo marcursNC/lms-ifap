@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '../../lib/supabase-browser'
 import { loginTarget } from '../../lib/safe-path.mjs'
 
@@ -78,8 +79,9 @@ export default function Login() {
           </button>
         </form>
 
+        <p className="registration-foot">Vous n’avez pas encore de compte ? <Link className="text-link" href="/register">Créer mon compte</Link></p>
         <p className="muted small" style={{ marginTop: 18 }}>
-          Vous n’avez pas encore de mot de passe ou vous l’avez oublié ? Contactez l’administrateur de votre organisation.
+          Vous avez oublié votre mot de passe ? Contactez l'administrateur de votre organisation.
         </p>
         </div>
       </section>
