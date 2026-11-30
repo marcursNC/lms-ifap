@@ -310,14 +310,16 @@ begin
 end $$;
 
 -- Clôture d'une période : seul l'administrateur de l'employeur peut le faire.
+select set_config('test.learner_id',(
+  select id::text from public.learners
+  where user_id='a0000000-0000-0000-0000-000000000022' and ended_on is null
+),true);
 select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000026',true);
 set local role authenticated;
 do $$
 begin
   begin
-    perform public.end_organization_affiliation(
-      (select id from public.learners where user_id='a0000000-0000-0000-0000-000000000022' and ended_on is null)
-    );
+    perform public.end_organization_affiliation(current_setting('test.learner_id')::uuid);
     raise exception 'Un formateur ne doit pas clôturer une affiliation';
   exception when insufficient_privilege then
     null;
