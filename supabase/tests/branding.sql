@@ -13,7 +13,7 @@ insert into t.who values
  ('b_admin','a0000000-0000-0000-0000-000000000004');
 
 insert into public.organizations(id,name,kind) values
- ('10000000-0000-0000-0000-000000000001','T IFAP branding','ifap'),
+ ('10000000-0000-0000-0000-000000000001','T IFAP branding','collectivite'),
  ('10000000-0000-0000-0000-000000000002','T Employeur A','collectivite'),
  ('10000000-0000-0000-0000-000000000003','T Employeur B','organisme');
 
