@@ -99,6 +99,17 @@ select t.chk('admin B : ne lit pas les fichiers de A','b_admin',
 select t.chk('admin A : supprime son fichier','a_admin',
   $$delete from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$$,'ok');
 
+
+-- Le provisionnement est atomique et réservé à l'administration centrale.
+select t.chk('admin plateforme : provisionnement autorisé','ifap_admin',
+  $select public.provision_organization('T Employeur provisionné','collectivite','t-employeur-provisionne','T Provisionné')$,'1');
+select t.chk('admin organisation : provisionnement interdit','a_admin',
+  $select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$,'refus');
+select t.chk('provisionnement : espace URL initialisé','ifap_admin',
+  $select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$,'1');
+select t.chk('provisionnement : branding initialisé','ifap_admin',
+  $select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$,'1');
+
 -- Contrôle de la configuration du bucket public réservé aux médias de marque.
 select t.chk('bucket branding présent et public','systeme',
   $$select 1 from storage.buckets where id='organization-branding' and public and file_size_limit=3145728$$,'1');
