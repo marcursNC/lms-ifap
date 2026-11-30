@@ -46,7 +46,7 @@ for each row execute function app_private.assign_organization_slug();
 create policy organizations_registration_public on public.organizations
   for select to anon, authenticated using (registration_enabled and slug is not null);
 revoke select on public.organizations from anon;
-grant select (id, name, slug) on public.organizations to anon;
+grant select (id, name, slug, registration_enabled) on public.organizations to anon;
 create view public.registration_organizations
   with (security_invoker = true) as
   select id, name, slug
