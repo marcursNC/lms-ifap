@@ -28,6 +28,9 @@ export default function OrganizationAdministration() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [adminTarget, setAdminTarget] = useState(null)
+  const [adminEmail, setAdminEmail] = useState('')
+  const [adminBusy, setAdminBusy] = useState(false)
 
   async function load() {
     const supabase = createClient()
@@ -52,13 +55,14 @@ export default function OrganizationAdministration() {
     }
     setAuthorized(true)
 
-    const [{ data: organizations, error: orgError }, { data: sites, error: sitesError }, { data: brands, error: brandsError }] = await Promise.all([
+    const [{ data: organizations, error: orgError }, { data: sites, error: sitesError }, { data: brands, error: brandsError }, { data: memberships, error: membersError }] = await Promise.all([
       supabase.from('organizations').select('id,name,kind,created_at').order('name'),
       supabase.from('organization_sites').select('organization_id,slug,is_active'),
       supabase.from('organization_branding').select('organization_id,display_name'),
+      supabase.from('organization_members').select('organization_id,role'),
     ])
-    if (orgError || sitesError || brandsError) {
-      setError((orgError || sitesError || brandsError).message)
+    if (orgError || sitesError || brandsError || membersError) {
+      setError((orgError || sitesError || brandsError || membersError).message)
     } else {
       const siteByOrg = new Map((sites || []).map(row => [row.organization_id, row]))
       const brandByOrg = new Map((brands || []).map(row => [row.organization_id, row]))
@@ -66,6 +70,7 @@ export default function OrganizationAdministration() {
         ...org,
         site: siteByOrg.get(org.id) || null,
         branding: brandByOrg.get(org.id) || null,
+        hasOrgAdmin: (memberships || []).some(member => member.organization_id === org.id && member.role === 'org_admin'),
       })))
     }
     setLoading(false)
@@ -104,6 +109,29 @@ export default function OrganizationAdministration() {
       setError(createError.message || 'La création de l’espace a échoué.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function inviteInitialAdmin(event) {
+    event.preventDefault()
+    if (!adminTarget) return
+    setError('')
+    setMessage('')
+    setAdminBusy(true)
+    try {
+      const { data, error: invokeError } = await createClient().functions.invoke('invite-initial-org-admin', {
+        body: { organization_id: adminTarget.id, email: adminEmail.trim() },
+      })
+      if (invokeError) throw invokeError
+      if (data?.error) throw new Error(data.error)
+      setMessage(data?.message || 'Le premier administrateur a été désigné.')
+      setAdminTarget(null)
+      setAdminEmail('')
+      await load()
+    } catch (inviteError) {
+      setError(inviteError.message || 'L’invitation du premier administrateur a échoué.')
+    } finally {
+      setAdminBusy(false)
     }
   }
 
@@ -171,17 +199,30 @@ export default function OrganizationAdministration() {
         </div>
         {loading ? <div className="empty">Chargement des employeurs…</div> : rows.length === 0 ? <div className="empty">Aucune organisation disponible.</div> :
           <table className="table">
-            <thead><tr><th>Employeur</th><th>Type</th><th>Adresse</th><th>Identité visuelle</th><th>État</th><th>Action</th></tr></thead>
+            <thead><tr><th>Employeur</th><th>Type</th><th>Adresse</th><th>Identité visuelle</th><th>Administrateur</th><th>État</th><th>Action</th></tr></thead>
             <tbody>{rows.map(row => <tr key={row.id}>
               <td><b>{row.name}</b></td>
               <td>{KINDS.find(item => item.value === row.kind)?.label || row.kind}</td>
               <td>{row.site ? <a className="text-link" href={`/espace/${row.site.slug}`} target="_blank" rel="noreferrer">/espace/{row.site.slug}</a> : 'À configurer'}</td>
               <td>{row.branding?.display_name || 'Non initialisée'}</td>
+              <td>{row.hasOrgAdmin || row.site?.initial_admin_assigned_at ? 'Désigné' : 'À désigner'}</td>
               <td>{row.site ? <span className="badge">{row.site.is_active ? 'Actif' : 'Suspendu'}</span> : '—'}</td>
-              <td>{row.site && <button type="button" className="btn secondary small-btn" disabled={busy} onClick={() => toggleSite(row)}>{row.site.is_active ? 'Suspendre' : 'Réactiver'}</button>}</td>
+              <td><div className="actions-inline">{row.site && !row.hasOrgAdmin && !row.site.initial_admin_assigned_at && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => { setAdminTarget(row); setAdminEmail(''); setError('') }}>Désigner admin</button>}{row.site && <button type="button" className="btn secondary small-btn" disabled={busy || adminBusy} onClick={() => toggleSite(row)}>{row.site.is_active ? 'Suspendre' : 'Réactiver'}</button>}</div></td>
             </tr>)}</tbody>
           </table>}
       </section>
+
+      {adminTarget && <form className="card" onSubmit={inviteInitialAdmin}>
+        <h2>Premier administrateur — {adminTarget.name}</h2>
+        <p className="muted small">Une invitation sera envoyée à cette adresse. Si le compte existe déjà, il sera rattaché à cet espace sans modifier ses identifiants.</p>
+        <label>Adresse email du premier administrateur
+          <input type="email" required maxLength={254} value={adminEmail} onChange={e => setAdminEmail(e.target.value)} placeholder="prenom.nom@collectivite.nc"/>
+        </label>
+        <div className="form-actions">
+          <button className="btn" type="submit" disabled={adminBusy || !adminEmail.trim()}>{adminBusy ? 'Envoi…' : 'Envoyer l’invitation'}</button>
+          <button className="btn secondary" type="button" disabled={adminBusy} onClick={() => setAdminTarget(null)}>Annuler</button>
+        </div>
+      </form>}
     </>}
   </Shell>
 }
