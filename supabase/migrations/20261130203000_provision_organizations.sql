@@ -16,7 +16,12 @@ declare
   v_organization_id uuid;
   v_display_name text;
 begin
-  if not app_private.is_platform_admin() then
+  if not exists (
+    select 1
+    from public.organization_members om
+    where om.user_id = (select auth.uid())
+      and om.role = 'platform_admin'::public.member_role
+  ) then
     raise exception 'Réservé à l’administration centrale IFAP.'
       using errcode = '42501';
   end if;
