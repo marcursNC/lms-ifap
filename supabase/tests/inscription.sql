@@ -123,7 +123,7 @@ select set_config('test.request_id',(select id::text from public.organization_re
 where user_id='a0000000-0000-0000-0000-000000000023' and status='pending'),true);
 select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000025',true);
 set local role authenticated;
-do $
+do $$
 begin
   begin
     perform public.review_organization_registration(current_setting('test.request_id')::uuid,true);
@@ -131,7 +131,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 reset role;
 select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000024',true);
 set local role authenticated;
