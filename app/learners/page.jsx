@@ -99,6 +99,8 @@ function downloadTemplate() {
 export default function Learners() {
   const [rows, setRows] = useState([])
   const [orgs, setOrgs] = useState([])
+  const [adminOrgIds, setAdminOrgIds] = useState([])
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
   const [org, setOrg] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
   const [open, setOpen] = useState(false)
@@ -115,6 +117,13 @@ export default function Learners() {
 
   async function load() {
     const s = createClient()
+    const { data: { user } } = await s.auth.getUser()
+    if (user) {
+      const { data: memberships } = await s.from('organization_members')
+        .select('organization_id,role').eq('user_id', user.id)
+      setAdminOrgIds((memberships || []).filter(item => item.role === 'org_admin').map(item => item.organization_id))
+      setIsPlatformAdmin((memberships || []).some(item => item.role === 'platform_admin'))
+    }
     const [learnersResult, organizationsResult] = await Promise.all([
       s.from('learners')
         .select('id,organization_id,user_id,first_name,last_name,email,external_reference,job_title,department,phone,is_active,started_on,organizations(name)')
@@ -203,6 +212,20 @@ export default function Learners() {
     const { error: updateError } = await createClient().from('learners').update(values).eq('id', editing.id)
     if (updateError) setError(updateError.message)
     else { setMessage('Fiche agent mise à jour.'); setEditing(null); await load() }
+    setBusyId('')
+  }
+
+  async function endAffiliation(row) {
+    const confirmed = window.confirm(
+      `Terminer définitivement l’affiliation de ${row.first_name} ${row.last_name} chez ${row.organizations?.name || 'cet employeur'} ? Son compte et son historique de formation seront conservés. Il pourra être rattaché à un autre employeur plus tard.`
+    )
+    if (!confirmed) return
+    setBusyId(row.id); setError(''); setMessage('')
+    const { error: endError } = await createClient().rpc('end_organization_affiliation', {
+      p_learner_id: row.id,
+    })
+    if (endError) setError(endError.message)
+    else { setMessage('Affiliation terminée. Le compte et l’historique sont conservés.'); await load() }
     setBusyId('')
   }
 
@@ -366,6 +389,9 @@ export default function Learners() {
                       </> : <>
                         <button className="btn secondary" type="button" onClick={() => startEdit(row)}>Modifier</button>
                         <button className="btn secondary" type="button" disabled={busyId === row.id} onClick={() => toggleActive(row)}>{row.is_active ? 'Désactiver' : 'Réactiver'}</button>
+                        {row.user_id && (isPlatformAdmin || adminOrgIds.includes(row.organization_id)) && (
+                          <button className="btn danger" type="button" disabled={busyId === row.id} onClick={() => endAffiliation(row)}>Terminer l’affiliation</button>
+                        )}
                       </>}
                     </div>
                   </td>
@@ -375,7 +401,7 @@ export default function Learners() {
           )}
         </div>
       </section>
-      <p className="muted small">La désactivation suspend l’accès aux formations liées à cette fiche dans cet employeur. Elle ne supprime ni le compte de connexion ni l’historique de formation. Les fiches terminées restent conservées dans l’historique.</p>
+      <p className="muted small">La désactivation suspend temporairement l’accès aux formations de cette affiliation. « Terminer l’affiliation » clôt la période d’emploi ; le compte et l’historique sont conservés et un rattachement ultérieur reste possible. Les fiches terminées restent conservées dans l’historique.</p>
     </Shell>
   )
 }
