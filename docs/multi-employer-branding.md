@@ -63,7 +63,7 @@ Le middleware Next.js devra :
 4. réécrire la requête vers la route interne existante sans perdre l'URL publique ;
 5. conserver le préfixe dans les liens, redirections de connexion/déconnexion, liens de catalogue et parcours.
 
-Le contexte d'organisation peut être transmis par un en-tête interne défini par le middleware. Cet en-tête ne doit jamais être accepté depuis le navigateur comme preuve d'autorisation. Toute opération métier reste vérifiée par Supabase Auth et RLS.
+Le contexte d'organisation est transmis par un en-tête interne défini par le middleware. Le layout serveur le lit avec `headers()` et le transmet au `TenantProvider` ; `TenantLink` utilise ce contexte explicite plutôt que `usePathname`, afin d'éviter les incohérences d'hydratation liées aux rewrites. Cet en-tête ne doit jamais être accepté depuis le navigateur comme preuve d'autorisation. Toute opération métier reste vérifiée par Supabase Auth et RLS.
 
 Les pages internes existantes sont réutilisées : connexion, tableau de bord, catalogue, formations, espace agent, sessions, évaluations et attestations. Les liens internes seront centralisés via un helper de génération d'URL tenant-aware.
 
@@ -118,7 +118,7 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Rafraîchissement de session Supabase avant la résolution du tenant ; les cookies rafraîchis sont propagés au rewrite.
 - Contrôle d'appartenance à l'organisation dès l'entrée dans un espace pour les utilisateurs connectés ; l'administrateur de plateforme conserve l'accès transversal.
 - Les redirections tenant-aware refusent désormais de basculer vers le slug d'un autre employeur.
-- Helper de navigation tenant-aware et composant `TenantLink` ajoutés ; les liens et principales redirections internes conservent le préfixe.
+- Helper de navigation tenant-aware, `TenantProvider` et composant `TenantLink` ajoutés ; le slug transmis par le middleware est injecté dans le layout serveur et les liens internes conservent le préfixe sans dépendre de `usePathname`.
 - Page de connexion et Shell commencent à utiliser l'identité visuelle de l'organisation.
 - Page d'administration `Paramètres > Identité visuelle` créée avec dépôt par glisser-déposer, couleurs, texte d'accueil et aperçu.
 - Tests SQL de la migration, de l'isolation Storage et tests unitaires du helper d'URL ajoutés.
