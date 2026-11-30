@@ -65,7 +65,7 @@ La migration associée doit être rejouée sur une base de test jetable avant to
 
 ## Validation automatisée
 
-Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute la suite SQL `inscription` sur un conteneur PostgreSQL jetable lors des pull requests touchant `supabase/**`. Cette validation ne nécessite pas de branche Supabase payante et n'utilise pas la base de production. Les tests SQL enrichis ont réussi sur PostgreSQL 16 jetable (GitHub Actions). Ils couvrent les slugs des nouveaux employeurs, les valeurs par défaut, la visibilité publique, l'absence de confirmation e-mail, les demandes concurrentes entre employeurs, les droits des administrateurs, le paramétrage employeur et les rattachements. Le build Next.js a également réussi (GitHub Actions).
+Un workflow GitHub Actions (`.github/workflows/supabase-sql-tests.yml`) exécute la suite SQL `inscription` sur un conteneur PostgreSQL jetable lors des pull requests touchant `supabase/**`. Cette validation ne nécessite pas de branche Supabase payante et n'utilise pas la base de production. Les tests SQL enrichis ont réussi sur PostgreSQL 16 jetable (GitHub Actions). Ils couvrent les slugs des nouveaux employeurs, les valeurs par défaut, la visibilité publique, l'absence de confirmation e-mail, les demandes concurrentes entre employeurs, les droits des administrateurs, le paramétrage employeur et les rattachements. Le build Next.js et la génération du bundle Cloudflare Workers via OpenNext ont également réussi (GitHub Actions).
 
 
 ## Revue de sécurité (état de production)
