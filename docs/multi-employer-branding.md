@@ -122,7 +122,9 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Page de connexion et Shell commencent à utiliser l'identité visuelle de l'organisation.
 - Page d'administration `Paramètres > Identité visuelle` créée avec dépôt par glisser-déposer, couleurs, texte d'accueil et aperçu.
 - Tests SQL de la migration, de l'isolation Storage et tests unitaires du helper d'URL ajoutés.
-- Les 7 assertions du helper d'URL passent sous Node.js 22. La suite SQL et la compilation Next.js n'ont pas été exécutées dans cet environnement.
+- Tests du helper d'URL : 3 tests / 7 assertions réussis sous Node.js 22.
+- Suite SQL (migration, RLS et isolation Storage) réussie sur PostgreSQL 17 dans GitHub Actions ; la suite échoue explicitement si une assertion échoue.
+- Build de production Next.js réussi dans GitHub Actions sur le commit applicatif `18a8a6a` ; le commit suivant ne modifie que cette documentation.
 - La migration n'est pas encore appliquée au projet Supabase et aucun déploiement Cloudflare n'a été effectué.
 
 ## Vérifications obligatoires avant mise en production
