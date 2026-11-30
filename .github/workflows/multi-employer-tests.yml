@@ -65,11 +65,16 @@ jobs:
           chmod +x supabase/tests/run.sh
           supabase/tests/run.sh branding
 
+      - name: Install pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10 --activate
+
       - name: Install LMS dependencies
-        run: npm install --no-package-lock --no-audit --no-fund --legacy-peer-deps
+        run: pnpm install --no-frozen-lockfile
 
       - name: Build Next.js application
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
-        run: npm run build
+        run: pnpm run build
