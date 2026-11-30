@@ -4,6 +4,7 @@ import {useEffect,useState} from 'react'
 import {createClient} from '../lib/supabase-browser'
 import Icon from './Icon'
 import {isLearnerAccount} from '../lib/affiliations.mjs'
+import {tenantPath} from '../lib/tenant-path.mjs'
 
 const nav=[
  {key:'dashboard',label:'Pilotage',href:'/',icon:'chart'},
@@ -20,7 +21,7 @@ const ROLES={learner:'Stagiaire',trainer:'Formateur',org_admin:'Administration',
 export default function Shell({children,active}){
  const [email,setEmail]=useState(''),[org,setOrg]=useState(''),[role,setRole]=useState(null)
  useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user)return;setEmail(user.email||'');const {data,error}=await s.from('organization_members').select('role,organizations(name)').eq('user_id',user.id).limit(1).maybeSingle();if(error)return;setOrg(data?.organizations?.name||'');setRole(data?.role||'')})()},[])
- const logout=async()=>{await createClient().auth.signOut();window.location.href='/login'}
+ const logout=async()=>{await createClient().auth.signOut();window.location.href=tenantPath('/login',window.location.pathname)}
  const learner=isLearnerAccount(role)
  // Tant que le rôle n'est pas connu, le menu reste vide : un stagiaire ne voit pas passer le menu d'administration.
  const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog')
