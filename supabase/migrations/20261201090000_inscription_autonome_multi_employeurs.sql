@@ -423,6 +423,13 @@ begin
   update public.learners
   set ended_on = v_end_date
   where id = p_learner_id;
+
+  -- Retirer uniquement le rôle stagiaire de l'ancien employeur.
+  -- Les données pédagogiques personnelles restent accessibles via user_id = auth.uid().
+  delete from public.organization_members
+  where organization_id = v_organization
+    and user_id = (select user_id from public.learners where id = p_learner_id)
+    and role = 'learner'::public.member_role;
 end;
 $$;
 revoke all on function public.end_organization_affiliation(uuid, date) from public, anon;
