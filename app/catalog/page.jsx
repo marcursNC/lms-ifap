@@ -1,5 +1,6 @@
 'use client'
-import Link from 'next/link'
+import {tenantPath} from '../../lib/tenant-path.mjs'
+import Link from '../../components/TenantLink'
 import {useEffect,useMemo,useState} from 'react'
 import Shell from '../../components/Shell'
 import {createClient} from '../../lib/supabase-browser'
@@ -12,7 +13,7 @@ const cats=['Toutes',...CATEGORIES]
 export default function Catalog(){
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
  const [q,setQ]=useState(''),[cat,setCat]=useState('Toutes'),[modality,setModality]=useState('Toutes'),[sort,setSort]=useState('relevance')
- useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user){location.href='/login';return}
+ useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user){location.href=tenantPath('/login',window.location.pathname);return}
   const {data,error}=await s.from('courses').select('id,title,summary,description,category,level,tags,featured,duration_minutes,modality,thumbnail_path,status,visibility,organizations(name)').eq('visibility','ifap_catalog').eq('status','published').order('featured',{ascending:false}).order('updated_at',{ascending:false})
   if(error)setError(error.message);setRows(data||[]);setLoading(false)
  })()},[])
