@@ -1,4 +1,5 @@
 'use client'
+import {tenantPath} from '../../../lib/tenant-path.mjs'
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
@@ -27,7 +28,7 @@ export default function DeploymentPage() {
   async function load() {
     const s = createClient()
     const { data: { user } } = await s.auth.getUser()
-    if (!user) { location.href = '/login'; return }
+    if (!user) { location.href = tenantPath('/login', window.location.pathname); return }
     const [d, me] = await Promise.all([
       s.from('deployments').select('id,status,enrollment_mode,enrollment_requires_approval,capacity,available_from,available_until,course_id,courses(title),target_organization_id,organizations:target_organization_id(name)').eq('id', id).maybeSingle(),
       s.from('organization_members').select('organization_id,role').eq('user_id', user.id)
