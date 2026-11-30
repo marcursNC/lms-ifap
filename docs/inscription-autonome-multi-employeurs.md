@@ -90,3 +90,11 @@ La page `/learners` devient l'annuaire de gestion des agents par employeur :
 L'import crée des **fiches agents**, pas des comptes de connexion Supabase Auth. L'agent peut ensuite créer son compte depuis le formulaire d'inscription autonome. Après confirmation de son e-mail, la fonction d'activation réutilise sa fiche RH préexistante si l'adresse correspond exactement dans le même employeur. En cas de plusieurs fiches correspondantes ou d'une adresse déjà liée à un autre compte, l'opération est bloquée et nécessite une vérification administrative.
 
 Les fiches désactivées ne sont pas supprimées. La désactivation suspend l'accès aux formations de cette affiliation, sans supprimer le compte de connexion ni l'historique. Le changement d'adresse e-mail est verrouillé depuis la fiche lorsque le compte est déjà lié : l'e-mail d'authentification doit être changé dans le parcours Auth.
+
+
+### Cycle de vie des affiliations
+
+- Suspension temporaire : `is_active = false`, sans clôturer la période.
+- Fin d'affiliation : RPC `end_organization_affiliation`, réservée à l'administrateur de l'employeur ou à l'administrateur IFAP. La date est fixée au jour courant (Nouméa) par défaut et ne peut être antérieure au début ni future.
+- La période terminée reste consultable dans l'historique pédagogique ; le compte de connexion n'est pas supprimé.
+- Un agent peut ensuite rejoindre un autre employeur avec le même identifiant d'agent. Les tests vérifient la continuité de l'identité et l'absence d'agent provisoire orphelin.
