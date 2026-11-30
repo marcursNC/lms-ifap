@@ -309,4 +309,64 @@ begin
   end if;
 end $$;
 
+-- Clôture d'une période : seul l'administrateur de l'employeur peut le faire.
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000026',true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.end_organization_affiliation(
+      (select id from public.learners where user_id='a0000000-0000-0000-0000-000000000022' and ended_on is null)
+    );
+    raise exception 'Un formateur ne doit pas clôturer une affiliation';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+reset role;
+
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000025',true);
+set local role authenticated;
+select public.end_organization_affiliation(
+  (select id from public.learners where user_id='a0000000-0000-0000-0000-000000000022' and ended_on is null)
+);
+reset role;
+
+do $$
+begin
+  if not exists (select 1 from public.learners
+    where user_id='a0000000-0000-0000-0000-000000000022'
+      and organization_id='10000000-0000-0000-0000-000000000022'
+      and ended_on is not null and is_active) then
+    raise exception 'La clôture doit conserver la fiche active pour l''historique';
+  end if;
+end $$;
+
+-- Après sa sortie de l'employeur B, l'agent peut rejoindre l'employeur A avec le même identifiant d'agent.
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000022',true);
+set local role authenticated;
+select public.submit_organization_registration(
+  '10000000-0000-0000-0000-000000000021','Benoit','Agent',null,null
+);
+reset role;
+
+do $$
+begin
+  if (select count(*) from public.learners
+      where user_id='a0000000-0000-0000-0000-000000000022') <> 2 then
+    raise exception 'Les deux périodes de l''agent doivent être conservées';
+  end if;
+  if (select count(distinct agent_id) from public.learners
+      where user_id='a0000000-0000-0000-0000-000000000022') <> 1 then
+    raise exception 'Les périodes successives doivent partager le même identifiant d''agent';
+  end if;
+  if (select count(*) from public.agents where user_id='a0000000-0000-0000-0000-000000000022') <> 1 then
+    raise exception 'Un compte ne doit correspondre qu''à un seul agent';
+  end if;
+  if exists (select 1 from public.agents a
+      where a.user_id is null and not exists (select 1 from public.learners l where l.agent_id=a.id)) then
+    raise exception 'Aucun agent provisoire orphelin ne doit être conservé';
+  end if;
+end $$;
+
 rollback;
