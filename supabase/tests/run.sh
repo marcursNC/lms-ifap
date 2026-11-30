@@ -17,6 +17,7 @@ case $SUITE in
   rattachements) NOUVELLE=20261129181619_lot2_fondations.sql ;;
   espace_agent) NOUVELLE=20261129185211_lot2_espace_agent.sql ;;
   inscription) NOUVELLE=20261201090000_inscription_autonome_multi_employeurs.sql ;;
+  branding) NOUVELLE=20261130180000_multi_employer_branding.sql ;;
   *) echo "suite inconnue : $SUITE" >&2; exit 2 ;;
 esac
 q(){ psql -q -v ON_ERROR_STOP=1 -d "$DB" "$@"; }
