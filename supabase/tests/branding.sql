@@ -39,6 +39,7 @@ begin
   begin
     perform set_config('test.uid', coalesce((select uid::text from t.who where k=qui),''), true);
     if qui = 'anonyme' then set local role anon;
+    elsif qui = 'service_role' then set local role service_role;
     elsif qui <> 'systeme' then set local role authenticated; end if;
     execute q; get diagnostics n = row_count;
     reset role;
@@ -133,7 +134,7 @@ select t.chk('rôle authenticated : fonction technique non exécutable','systeme
   $$select 1 where has_function_privilege('authenticated','public.assign_initial_organization_admin(uuid,uuid)','EXECUTE')$$,'0');
 select t.chk('premier administrateur : marqueur posé','ifap_admin',
   $$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where o.name='T Employeur provisionné' and s.initial_admin_assigned_at is not null$$,'1');
-select t.chk('second administrateur initial : refusé','systeme',
+select t.chk('second administrateur initial : refusé','service_role',
   $$select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$$,'refus');
 select t.chk('administrateur plateforme connecté : appel direct refusé','ifap_admin',
   $$select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$$,'refus');
