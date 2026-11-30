@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '../../components/TenantLink'
 import { useEffect, useMemo, useState } from 'react'
 import Shell from '../../components/Shell'
 import { CoverImage, useCoverUrls } from '../../components/CourseCover'
