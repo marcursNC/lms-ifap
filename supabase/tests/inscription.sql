@@ -340,6 +340,12 @@ begin
       and ended_on is not null and is_active) then
     raise exception 'La clôture doit conserver la fiche active pour l''historique';
   end if;
+  if exists (select 1 from public.organization_members
+    where user_id='a0000000-0000-0000-0000-000000000022'
+      and organization_id='10000000-0000-0000-0000-000000000022'
+      and role='learner') then
+    raise exception 'Le rôle stagiaire doit être retiré de l''ancien employeur';
+  end if;
 end $$;
 
 -- Après sa sortie de l'employeur B, l'agent peut rejoindre l'employeur A avec le même identifiant d'agent.
@@ -362,6 +368,12 @@ begin
   end if;
   if (select count(*) from public.agents where user_id='a0000000-0000-0000-0000-000000000022') <> 1 then
     raise exception 'Un compte ne doit correspondre qu''à un seul agent';
+  end if;
+  if not exists (select 1 from public.organization_members
+      where user_id='a0000000-0000-0000-0000-000000000022'
+        and organization_id='10000000-0000-0000-0000-000000000021'
+        and role='learner') then
+    raise exception 'Le rôle stagiaire doit être créé chez le nouvel employeur';
   end if;
   if exists (select 1 from public.agents a
       where a.user_id is null and not exists (select 1 from public.learners l where l.agent_id=a.id)) then
