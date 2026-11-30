@@ -164,8 +164,8 @@ export default function RegistrationForm({ employerSlug = null }) {
                 <label>Fonction (facultatif)<input maxLength={150} value={jobTitle} onChange={e => setJobTitle(e.target.value)} /></label>
                 <label>Service (facultatif)<input maxLength={150} value={department} onChange={e => setDepartment(e.target.value)} /></label>
               </div>
-              <p className="muted small">Après confirmation de votre adresse e-mail, votre rattachement à l'employeur sera soumis à validation. Aucun droit d'administration n'est attribué lors de l'inscription.</p>
-              <button className="btn" type="submit" disabled={busy || loading || !organizationId}>{busy ? 'Création du compte…' : 'Créer mon compte'}</button>
+              <p className="muted small">{existingUser ? 'Votre rattachement sera soumis à validation par l’employeur. Votre compte et votre historique sont conservés.' : 'Après confirmation de votre adresse e-mail, votre rattachement à l’employeur sera soumis à validation. Aucun droit d’administration n’est attribué lors de l’inscription.'}</p>
+              <button className="btn" type="submit" disabled={busy || loading || !organizationId}>{busy ? 'Traitement…' : existingUser ? 'Demander le rattachement' : 'Créer mon compte'}</button>
             </form>
           )}
           <p className="muted small registration-foot">{existingUser ? 'Votre compte sera conservé : seule une nouvelle affiliation sera créée.' : <>Vous avez déjà un compte ? <Link className="text-link" href="/login">Se connecter</Link></>}</p>
