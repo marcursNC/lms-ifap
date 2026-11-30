@@ -22,7 +22,7 @@ export default function Page(){
    const hasManagementRole=(members||[]).some(member=>!isLearnerAccount(member.role||''));
    const {data:pendingRegistration}=await s.from('organization_registration_requests').select('id').eq('user_id',user.id).eq('status','pending').limit(1).maybeSingle();
    if(pendingRegistration&&!hasManagementRole){window.location.href='/inscription-en-attente';return}
-   if(!memberError&&members?.length&&members.every(member=>isLearnerAccount(member.role||''))){window.location.href='/learner';return}
+   if(!memberError&&(!members?.length||members.every(member=>isLearnerAccount(member.role||'')))){window.location.href='/learner';return}
    const [en,ss,ev,ce,co,org]=await Promise.all([
     s.from('dashboard_enrollment_metrics').select('*'),
     s.from('dashboard_session_metrics').select('*').order('start_at',{ascending:false}),
