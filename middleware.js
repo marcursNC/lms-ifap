@@ -18,6 +18,7 @@ export async function middleware(request) {
           // Met à jour le contexte de la requête et les cookies de réponse
           // selon le modèle SSR recommandé par Supabase.
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          requestHeaders.set('cookie', request.cookies.toString())
           response = NextResponse.next({ request: { headers: requestHeaders } })
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
         },
