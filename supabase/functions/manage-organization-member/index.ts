@@ -193,6 +193,10 @@ Deno.serve(async (request: Request) => {
       if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
       return json({ error: 'Impossible de vérifier les affiliations actives de cet agent.' }, 500)
     }
+    if ((activeAffiliations || []).length > 1) {
+      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
+      return json({ error: 'Plusieurs affiliations actives existent déjà pour ce compte. Une vérification administrative est nécessaire.' }, 409)
+    }
     if ((activeAffiliations || []).some((item: any) => item.organization_id !== organizationId)) {
       if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
       return json({ error: 'Cet agent possède déjà une affiliation active auprès d’un autre employeur. Clôturez-la avant de le rattacher ici.' }, 409)
