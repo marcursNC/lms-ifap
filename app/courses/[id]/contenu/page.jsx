@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '../../../../components/TenantLink'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Shell from '../../../../components/Shell'
