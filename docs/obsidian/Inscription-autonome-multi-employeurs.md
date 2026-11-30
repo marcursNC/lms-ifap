@@ -47,7 +47,7 @@ Les demandes ne sont pas modifiables directement par le navigateur. Les fonction
 
 ## Activation des employeurs
 
-L'inscription autonome est désactivée par défaut pour toutes les organisations existantes et nouvelles. Il faut activer explicitement chaque employeur après validation de son mode d'inscription. L'écran d'administration de ce paramètre reste à développer ; pendant le pilote, l'activation peut être réalisée par une opération administrative contrôlée dans Supabase.
+L'inscription autonome est désactivée par défaut pour toutes les organisations existantes et nouvelles. Il faut activer explicitement chaque employeur après validation de son mode d'inscription. L'écran `/registration-settings` permet aux administrateurs autorisés d'ouvrir ou fermer l'inscription et de choisir la validation obligatoire ou l'approbation automatique. La RPC `update_organization_registration_settings` vérifie les droits côté base.
 
 ## Sécurité
 
@@ -66,6 +66,7 @@ L'inscription autonome est désactivée par défaut pour toutes les organisation
 - [x] Callback de confirmation et création de demande
 - [x] Page d'attente
 - [x] File de validation des demandes
+- [x] Écran de paramétrage des inscriptions par employeur
 - [x] Migration SQL préparée
 - [x] Tests SQL préparés
 - [x] Exécution de la suite SQL sur PostgreSQL 16 jetable (GitHub Actions)
@@ -110,3 +111,6 @@ L'inscription autonome est désactivée par défaut pour toutes les organisation
 10. Tester l'approbation automatique uniquement sur un second employeur de test, après activation volontaire de `registration_requires_approval = false`.
 
 Ne pas activer l'inscription sur une organisation réelle pour cette recette. Ne pas utiliser de données personnelles réelles. La recette de production nécessitera une décision distincte et une validation de la configuration SMTP/Auth.
+
+
+La page `/registration-settings` n'affiche que les organisations que l'utilisateur peut administrer via RLS. Les modifications passent par la RPC contrôlée ; un formateur, un administrateur d'un autre employeur ou un utilisateur anonyme ne peut pas modifier les paramètres.
