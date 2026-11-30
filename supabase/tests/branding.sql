@@ -125,7 +125,7 @@ reset role;
 select t.chk('premier administrateur : rôle org_admin attribué','ifap_admin',
   $$select 1 from public.organization_members m join public.organizations o on o.id=m.organization_id where o.name='T Employeur provisionné' and m.user_id='a0000000-0000-0000-0000-000000000005' and m.role='org_admin'$$,'1');
 select t.chk('service role : accès aux tables nécessaires','systeme',
-  $select 1 where has_table_privilege('service_role','public.organization_sites','SELECT') and has_table_privilege('service_role','public.organization_sites','UPDATE') and has_table_privilege('service_role','public.organization_members','SELECT') and has_table_privilege('service_role','public.organization_members','INSERT') and has_table_privilege('service_role','public.organization_members','UPDATE')$,'1');
+  $$select 1 where has_table_privilege('service_role','public.organization_sites','SELECT') and has_table_privilege('service_role','public.organization_sites','UPDATE') and has_table_privilege('service_role','public.organization_members','SELECT') and has_table_privilege('service_role','public.organization_members','INSERT') and has_table_privilege('service_role','public.organization_members','UPDATE')$$,'1');
 select t.chk('rôle anon : fonction technique non exécutable','systeme',
   $$select 1 where has_function_privilege('anon','public.assign_initial_organization_admin(uuid,uuid)','EXECUTE')$$,'0');
 select t.chk('rôle authenticated : fonction technique non exécutable','systeme',
