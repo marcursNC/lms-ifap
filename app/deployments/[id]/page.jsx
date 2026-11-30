@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import Link from 'next/link'
+import Link from '../../../components/TenantLink'
 import Shell from '../../../components/Shell'
 import { createClient } from '../../../lib/supabase-browser'
 import { canEnroll, frenchError, STATUS_LABELS, MODE_LABELS } from '../../../lib/deployment-rules.mjs'
