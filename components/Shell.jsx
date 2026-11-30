@@ -11,6 +11,7 @@ const nav=[
  {key:'courses',label:'Formations',href:'/courses',icon:'book'},
  {key:'catalog',label:'Catalogue',href:'/catalog',icon:'grid'},
  {key:'learners',label:'Apprenants',href:'/learners',icon:'users'},
+ {key:'registrations',label:'Demandes d’accès',href:'/inscriptions',icon:'user-check'},
  {key:'sessions',label:'Sessions',href:'/sessions',icon:'calendar'},
  {key:'certificates',label:'Attestations',href:'/certificates',icon:'award'},
 ]
@@ -22,8 +23,9 @@ export default function Shell({children,active}){
  useEffect(()=>{(async()=>{const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user)return;setEmail(user.email||'');const {data,error}=await s.from('organization_members').select('role,organizations(name)').eq('user_id',user.id).limit(1).maybeSingle();if(error)return;setOrg(data?.organizations?.name||'');setRole(data?.role||'')})()},[])
  const logout=async()=>{await createClient().auth.signOut();window.location.href='/login'}
  const learner=isLearnerAccount(role)
+ const administrator=['org_admin','platform_admin'].includes(role)
  // Tant que le rôle n'est pas connu, le menu reste vide : un stagiaire ne voit pas passer le menu d'administration.
- const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog')
+ const items=role===null?[]:nav.filter(x=>learner?LEARNER.includes(x.key):x.key!=='catalog'&&(x.key!=='registrations'||administrator))
  return <div className="shell">
   <a className="skip-link" href="#contenu">Aller au contenu</a>
   <header className="topbar">
