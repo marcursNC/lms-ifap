@@ -45,6 +45,10 @@ Aucun rôle d'administration ne peut être attribué par ce parcours.
 
 Les demandes ne sont pas modifiables directement par le navigateur. Les fonctions SQL `submit_organization_registration` et `review_organization_registration` encadrent les opérations. Le déclencheur existant de `learners` conserve la cohérence entre la fiche, l'agent et le compte.
 
+## Activation des employeurs
+
+L'inscription autonome est désactivée par défaut pour toutes les organisations existantes et nouvelles. Il faut activer explicitement chaque employeur après validation de son mode d'inscription. L'écran d'administration de ce paramètre reste à développer ; pendant le pilote, l'activation peut être réalisée par une opération administrative contrôlée dans Supabase.
+
 ## Sécurité
 
 - Confirmation e-mail obligatoire avant demande.
