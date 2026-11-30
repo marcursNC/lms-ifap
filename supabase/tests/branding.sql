@@ -78,7 +78,9 @@ select t.chk('apprenant A : branding interdit','a_learner',
 select t.chk('admin A : slug non modifiable','a_admin',
   $$update public.organization_sites set slug='nouveau-slug' where organization_id='10000000-0000-0000-0000-000000000002'$$,'refus');
 select t.chk('admin IFAP plateforme : slug modifiable','ifap_admin',
-  $$update public.organization_sites set slug='t-ifap-modifie' where organization_id='10000000-0000-0000-0000-000000000001'$$,'ok');
+  $update public.organization_sites set slug='t-ifap-modifie' where organization_id='10000000-0000-0000-0000-000000000001'$,'ok');
+select t.chk('slug modifié : synchronisé dans organizations','ifap_admin',
+  $select 1 from public.organizations o join public.organization_sites s on s.organization_id=o.id where s.organization_id='10000000-0000-0000-0000-000000000001' and o.slug=s.slug and o.slug='t-ifap-modifie'$,'1');
 
 -- Un espace désactivé ne doit plus exposer ses métadonnées au public.
 update public.organization_sites set is_active=false
@@ -113,7 +115,9 @@ reset role;
 select t.chk('admin organisation : provisionnement interdit','a_admin',
   $$select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$$,'refus');
 select t.chk('provisionnement : espace URL initialisé','ifap_admin',
-  $$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$$,'1');
+  $select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$,'1');
+select t.chk('provisionnement : slug unique synchronisé','ifap_admin',
+  $select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and o.slug=s.slug$,'1');
 select t.chk('provisionnement : branding initialisé','ifap_admin',
   $$select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$$,'1');
 
