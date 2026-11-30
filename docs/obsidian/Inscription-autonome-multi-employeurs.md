@@ -116,7 +116,7 @@ Ne pas activer l'inscription sur une organisation réelle pour cette recette. Ne
 La page `/registration-settings` n'affiche que les organisations que l'utilisateur peut administrer via RLS. Les modifications passent par la RPC contrôlée ; un formateur, un administrateur d'un autre employeur ou un utilisateur anonyme ne peut pas modifier les paramètres.
 
 
-**Validation finale du lot :** tests SQL réussis sur PostgreSQL 16 jetable (run GitHub Actions `46518832454`), build Next.js et bundle OpenNext/Cloudflare Workers réussis (run `46518832507`). Le code applicatif et la migration restent dans la PR #4 en brouillon ; aucune modification de la base de production.
+**Validation finale du lot :** tests SQL réussis sur PostgreSQL 16 jetable (run GitHub Actions `46520728835`), build Next.js et bundle OpenNext/Cloudflare Workers réussis (run `46520728837`). Le code applicatif et la migration restent dans la PR #4 en brouillon ; aucune modification de la base de production.
 
 
 ## Gestion des agents — lot complémentaire
@@ -124,7 +124,7 @@ La page `/registration-settings` n'affiche que les organisations que l'utilisate
 - `/learners` : annuaire avec filtre employeur, recherche et filtre actif/inactif.
 - Création et modification des fiches agents.
 - Désactivation/réactivation de la fiche d'affiliation, sans suppression de l'historique.
-- Import CSV RH (modèle téléchargeable, séparateur `; ` ou `,`, jusqu'à 1 000 lignes et 2 Mo).
+- Import CSV RH (modèle téléchargeable, séparateur `;` ou `,`, jusqu'à 1 000 lignes et 2 Mo).
 - L'import ne crée pas de compte Auth et n'envoie aucun mot de passe.
 - Lors de l'inscription autonome, une adresse e-mail confirmée permet de retrouver et lier la fiche RH préimportée plutôt que de créer un doublon.
 - Les fiches en double ou une adresse déjà liée à un autre compte déclenchent un refus explicite.
@@ -140,3 +140,6 @@ L'annuaire distingue désormais :
 - **Nouvelle affiliation** : après clôture, le même compte peut rejoindre un nouvel employeur. Le même `agent_id` est conservé entre les périodes. Le rôle `learner` est retiré de l'ancien employeur et créé pour le nouvel employeur ; les données pédagogiques personnelles restent accessibles.
 
 La recette SQL vérifie qu'un formateur ne peut pas clôturer une affiliation, qu'un administrateur autorisé le peut, puis que le compte peut être rattaché à un nouvel employeur sans créer de deuxième identité agent.
+
+
+**Validation après ajout de la clôture d'affiliation et du transfert de droits :** tests SQL verts sur le dernier commit `2ce7ac2` ; build Next.js et bundle Cloudflare Workers verts sur le même commit. La PR #4 est toujours en brouillon et aucune migration n'a été appliquée à Supabase production.
