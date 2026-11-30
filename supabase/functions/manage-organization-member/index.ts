@@ -181,6 +181,24 @@ Deno.serve(async (request: Request) => {
     }, 409)
   }
 
+  if (role === 'learner') {
+    const { data: activeAffiliations, error: affiliationError } = await admin
+      .from('learners')
+      .select('id,organization_id')
+      .eq('user_id', invitedUser.id)
+      .is('ended_on', null)
+      .limit(2)
+
+    if (affiliationError) {
+      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
+      return json({ error: 'Impossible de vérifier les affiliations actives de cet agent.' }, 500)
+    }
+    if ((activeAffiliations || []).some((item: any) => item.organization_id !== organizationId)) {
+      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
+      return json({ error: 'Cet agent possède déjà une affiliation active auprès d’un autre employeur. Clôturez-la avant de le rattacher ici.' }, 409)
+    }
+  }
+
   let verificationSent = false
   if (!createdByInvitation && !invitedUser.email_confirmed_at) {
     const { error: resendError } = await admin.auth.resend({
@@ -202,13 +220,29 @@ Deno.serve(async (request: Request) => {
   }
 
   if (role === 'learner') {
-    const { data: profiles, error: profileLookupError } = await admin
+    const { data: linkedProfiles, error: linkedProfileError } = await admin
       .from('learners')
       .select('id,user_id')
       .eq('organization_id', organizationId)
-      .eq('email', email)
+      .eq('user_id', invitedUser.id)
       .is('ended_on', null)
       .limit(1)
+
+    if (linkedProfileError) {
+      await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
+      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
+      return json({ error: 'Impossible de vérifier la fiche apprenant déjà rattachée.' }, 500)
+    }
+
+    const { data: emailProfiles, error: profileLookupError } = linkedProfiles?.length
+      ? { data: linkedProfiles, error: null }
+      : await admin
+          .from('learners')
+          .select('id,user_id')
+          .eq('organization_id', organizationId)
+          .eq('email', email)
+          .is('ended_on', null)
+          .limit(1)
 
     if (profileLookupError) {
       await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
@@ -216,7 +250,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: 'Impossible de vérifier la fiche apprenant existante.' }, 500)
     }
 
-    const profile = profiles?.[0]
+    const profile = emailProfiles?.[0]
     if (profile?.user_id && profile.user_id !== invitedUser.id) {
       await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
       if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
