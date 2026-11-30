@@ -35,5 +35,5 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 
 
 - `20261201090000_inscription_autonome_multi_employeurs.sql` : préparation de l'inscription autonome multi-employeurs. Génère les slugs des employeurs existants et futurs, ferme les inscriptions par défaut, et encadre les demandes et approbations. **Non appliquée en production.**
-- Tests `tests/inscription.sql` : exécution via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`). Le résultat du passage enrichi est à confirmer avant merge.
+- Tests `tests/inscription.sql` : réussite via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`), incluant l'exposition publique, les valeurs par défaut et le refus d'une adresse non confirmée.
 - Le build Next.js est contrôlé séparément par `.github/workflows/app-build.yml`.
