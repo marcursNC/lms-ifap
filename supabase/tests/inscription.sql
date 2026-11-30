@@ -21,7 +21,7 @@ insert into public.organization_members(organization_id,user_id,role) values
  ('10000000-0000-0000-0000-000000000022','a0000000-0000-0000-0000-000000000025','org_admin');
 
 -- Demande de l'agent 1 : elle reste en attente et ne crée aucun accès employeur.
-select set_config('test.uid','a0000000-0000-0000-0000-000000000021',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000021',true);
 set local role authenticated;
 select public.submit_organization_registration(
  '10000000-0000-0000-0000-000000000021','Ada','Agent','Gestionnaire','Finances'
@@ -45,7 +45,7 @@ end $$;
 -- Un formateur ne peut pas approuver.
 select set_config('test.request_id',(select id::text from public.organization_registration_requests
 where user_id='a0000000-0000-0000-0000-000000000021' and status='pending'),true);
-select set_config('test.uid','a0000000-0000-0000-0000-000000000026',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000026',true);
 set local role authenticated;
 do $$
 begin
@@ -59,7 +59,7 @@ end $$;
 reset role;
 
 -- L'administrateur de l'employeur A peut approuver.
-select set_config('test.uid','a0000000-0000-0000-0000-000000000024',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000024',true);
 set local role authenticated;
 select public.review_organization_registration(current_setting('test.request_id')::uuid,true);
 reset role;
@@ -80,7 +80,7 @@ begin
 end $$;
 
 -- Un compte déjà rattaché ne peut pas ouvrir une deuxième période.
-select set_config('test.uid','a0000000-0000-0000-0000-000000000021',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000021',true);
 set local role authenticated;
 do $$
 begin
@@ -96,7 +96,7 @@ end $$;
 reset role;
 
 -- L'employeur B a explicitement activé l'approbation automatique.
-select set_config('test.uid','a0000000-0000-0000-0000-000000000022',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000022',true);
 set local role authenticated;
 select public.submit_organization_registration(
  '10000000-0000-0000-0000-000000000022','Benoit','Agent',null,null
@@ -113,7 +113,7 @@ begin
 end $$;
 
 -- Un administrateur d'un autre employeur ne peut pas traiter cette demande.
-select set_config('test.uid','a0000000-0000-0000-0000-000000000023',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000023',true);
 set local role authenticated;
 select public.submit_organization_registration(
  '10000000-0000-0000-0000-000000000021','Chloé','Agent',null,null
@@ -121,7 +121,7 @@ select public.submit_organization_registration(
 reset role;
 select set_config('test.request_id',(select id::text from public.organization_registration_requests
 where user_id='a0000000-0000-0000-0000-000000000023' and status='pending'),true);
-select set_config('test.uid','a0000000-0000-0000-0000-000000000025',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000025',true);
 set local role authenticated;
 do $
 begin
@@ -133,13 +133,13 @@ begin
   end;
 end $;
 reset role;
-select set_config('test.uid','a0000000-0000-0000-0000-000000000024',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000024',true);
 set local role authenticated;
 select public.review_organization_registration(current_setting('test.request_id')::uuid,false);
 reset role;
 
 -- Un employeur fermé ne peut pas recevoir de demande.
-select set_config('test.uid','a0000000-0000-0000-0000-000000000023',true);
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000023',true);
 set local role authenticated;
 do $$
 begin
