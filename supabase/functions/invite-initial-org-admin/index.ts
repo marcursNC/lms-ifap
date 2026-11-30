@@ -32,7 +32,7 @@ async function findUserByEmail(admin: any, email: string) {
   for (let page = 1; page <= 200; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 })
     if (error) throw error
-    const match = data.users.find(user => user.email?.toLowerCase() === email)
+    const match = data.users.find((user: { email?: string }) => user.email?.toLowerCase() === email)
     if (match) return match
     if (data.users.length < 100) return null
   }
