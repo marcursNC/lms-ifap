@@ -40,7 +40,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check employer admin Edge Function
-        run: deno check --node-modules-dir=auto supabase/functions/invite-initial-org-admin/index.ts supabase/functions/manage-organization-member/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/invite-initial-org-admin/index.ts supabase/functions/manage-organization-member/index.ts supabase/functions/list-organization-members/index.ts
 
       - name: Configure Node.js
         uses: actions/setup-node@v4
