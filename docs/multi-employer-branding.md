@@ -115,11 +115,14 @@ Un administrateur d'employeur ne peut pas modifier le slug, l'organisation ratta
 - Migration additive créée sur la branche `feat/multi-employer-branding` : `20261130180000_multi_employer_branding.sql`.
 - Tables, politiques RLS, bucket Storage, amorçage des deux organisations existantes et script de retour arrière préparés.
 - Résolution des URL `/espace/:slug` ajoutée au middleware, avec en-têtes internes reconstruits et réécriture vers les routes applicatives existantes.
+- Rafraîchissement de session Supabase avant la résolution du tenant ; les cookies rafraîchis sont propagés au rewrite.
+- Contrôle d'appartenance à l'organisation dès l'entrée dans un espace pour les utilisateurs connectés ; l'administrateur de plateforme conserve l'accès transversal.
+- Les redirections tenant-aware refusent désormais de basculer vers le slug d'un autre employeur.
 - Helper de navigation tenant-aware et composant `TenantLink` ajoutés ; les liens et principales redirections internes conservent le préfixe.
 - Page de connexion et Shell commencent à utiliser l'identité visuelle de l'organisation.
 - Page d'administration `Paramètres > Identité visuelle` créée avec dépôt par glisser-déposer, couleurs, texte d'accueil et aperçu.
-- Tests SQL de la migration et tests unitaires du helper d'URL ajoutés.
-- Les 7 vérifications locales du helper d'URL passent. La suite SQL et la compilation Next.js n'ont pas été exécutées dans cet environnement.
+- Tests SQL de la migration, de l'isolation Storage et tests unitaires du helper d'URL ajoutés.
+- Les 7 assertions du helper d'URL passent sous Node.js 22. La suite SQL et la compilation Next.js n'ont pas été exécutées dans cet environnement.
 - La migration n'est pas encore appliquée au projet Supabase et aucun déploiement Cloudflare n'a été effectué.
 
 ## Vérifications obligatoires avant mise en production
