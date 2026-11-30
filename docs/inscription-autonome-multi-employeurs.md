@@ -96,5 +96,5 @@ Les fiches désactivées ne sont pas supprimées. La désactivation suspend l'ac
 
 - Suspension temporaire : `is_active = false`, sans clôturer la période.
 - Fin d'affiliation : RPC `end_organization_affiliation`, réservée à l'administrateur de l'employeur ou à l'administrateur IFAP. La date est fixée au jour courant (Nouméa) par défaut et ne peut être antérieure au début ni future.
-- La période terminée reste consultable dans l'historique pédagogique ; le compte de connexion n'est pas supprimé.
+- La période terminée reste consultable dans l'historique pédagogique ; le compte de connexion n'est pas supprimé. Le rôle stagiaire est retiré de l'ancien employeur, puis attribué au nouvel employeur lors du prochain rattachement.
 - Un agent peut ensuite rejoindre un autre employeur avec le même identifiant d'agent. Les tests vérifient la continuité de l'identité et l'absence d'agent provisoire orphelin.
