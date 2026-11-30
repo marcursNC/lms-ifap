@@ -1,6 +1,7 @@
 'use client'
+import {tenantPath} from '../../../../lib/tenant-path.mjs'
 
-import Link from 'next/link'
+import Link from '../../../../components/TenantLink'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Shell from '../../../../components/Shell'
@@ -36,7 +37,7 @@ export default function CourseEditor() {
   async function load() {
     const s = createClient()
     const { data: { user } } = await s.auth.getUser()
-    if (!user) { location.href = '/login'; return }
+    if (!user) { location.href = tenantPath('/login', window.location.pathname); return }
     const [c, m, r, me, up, ifap] = await Promise.all([
       s.from('courses').select(`id,status,visibility,owner_organization_id,${SHEET_COLUMNS}`).eq('id', id).maybeSingle(),
       s.from('course_modules').select('id,title,description,position,is_required,retired_at').eq('course_id', id).order('position'),

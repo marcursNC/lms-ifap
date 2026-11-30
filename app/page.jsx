@@ -1,5 +1,6 @@
 'use client'
-import Link from 'next/link'
+import {tenantPath} from '../lib/tenant-path.mjs'
+import Link from '../components/TenantLink'
 import {useEffect,useMemo,useState} from 'react'
 import Shell from '../components/Shell'
 import {createClient} from '../lib/supabase-browser'
@@ -17,9 +18,9 @@ export default function Page(){
 
  useEffect(()=>{(async()=>{
    const s=createClient(); const {data:{user}}=await s.auth.getUser();
-   if(!user){window.location.href='/login';return}
+   if(!user){window.location.href=tenantPath('/login',window.location.pathname);return}
    const {data:member,error:memberError}=await s.from('organization_members').select('role').eq('user_id',user.id).limit(1).maybeSingle();
-   if(!memberError&&isLearnerAccount(member?.role||'')){window.location.href='/learner';return}
+   if(!memberError&&isLearnerAccount(member?.role||'')){window.location.href=tenantPath('/learner',window.location.pathname);return}
    const [en,ss,ev,ce,co,org]=await Promise.all([
     s.from('dashboard_enrollment_metrics').select('*'),
     s.from('dashboard_session_metrics').select('*').order('start_at',{ascending:false}),
