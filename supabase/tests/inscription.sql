@@ -43,8 +43,8 @@ begin
 end $$;
 
 -- Un formateur ne peut pas approuver.
-select id as request_trainer from public.organization_registration_requests
-where user_id='a0000000-0000-0000-0000-000000000021' \gset
+select set_config('test.request_id',(select id::text from public.organization_registration_requests
+where user_id='a0000000-0000-0000-0000-000000000021' and status='pending'),true);
 select set_config('test.uid','a0000000-0000-0000-0000-000000000026',true);
 set local role authenticated;
 do $$
