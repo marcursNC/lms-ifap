@@ -227,6 +227,21 @@ begin
 end $$;
 reset role;
 
+-- Un apprenant ne peut pas modifier les paramètres de son employeur.
+select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000021',true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.update_organization_registration_settings(
+      '10000000-0000-0000-0000-000000000021',true,false
+    );
+    raise exception 'Un apprenant ne doit pas modifier les réglages';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+reset role;
 -- Le formateur et l'administrateur d'un autre employeur ne peuvent pas modifier les réglages.
 select set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000026',true);
 set local role authenticated;
