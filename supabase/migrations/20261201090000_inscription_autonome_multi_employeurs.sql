@@ -50,6 +50,7 @@ create index organization_registration_org_status_idx
   on public.organization_registration_requests(organization_id, status, created_at desc);
 
 alter table public.organization_registration_requests enable row level security;
+revoke all on public.organization_registration_requests from anon, authenticated;
 grant select on public.organization_registration_requests to authenticated;
 create policy organization_registration_requests_read on public.organization_registration_requests
   for select to authenticated
