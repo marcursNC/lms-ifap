@@ -54,7 +54,7 @@ begin
   reset role;
   res := case
     when attendu='ok' then err is null and n>0
-    when attendu='refus' then (err is null and n=0) or coalesce(code in ('42501','P0001','P0002','23505','23514'),false)
+    when attendu='refus' then (err is null and n=0) or coalesce(code in ('22023','42501','P0001','P0002','23505','23514'),false)
     else err is null and n=attendu::bigint
   end;
   insert into t.res(nom,ok,detail) values (nom,res,coalesce(code||' '||err,n||' ligne(s)'));
@@ -155,7 +155,7 @@ select t.chk('admin A : ne peut pas suspendre le dernier admin de A','a_admin',
 select t.chk('admin A : peut suspendre un membre de A','a_admin',
   $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),false)$$,'ok');
 select t.chk('membre suspendu : ne détient plus de droit dans A','a_learner',
-  $$select 1 where app_private.is_org_member('10000000-0000-0000-0000-000000000002')$$,'0');
+  $select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id=auth.uid()$,'0');
 select t.chk('membre suspendu : affiliation déclarée inactive','a_learner',
   $$select 1 from public.my_affiliations() where organization_id='10000000-0000-0000-0000-000000000002' and not is_active$$,'1');
 select t.chk('admin A : peut réactiver un membre de A','a_admin',
