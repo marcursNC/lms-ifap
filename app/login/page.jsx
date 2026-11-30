@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '../../lib/supabase-browser'
 import { loginTarget } from '../../lib/safe-path.mjs'
-import Link from 'next/link'
+import Link from '../../components/TenantLink'
 import { tenantPath, tenantSlugFromPath } from '../../lib/tenant-path.mjs'
 
 export default function Login() {
@@ -111,7 +111,7 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="registration-foot">Vous n’avez pas encore de compte ? <Link className="text-link" href={tenantPath('/register', window.location.pathname)}>Créer mon compte</Link></p>
+        <p className="registration-foot">Vous n’avez pas encore de compte ? <Link className="text-link" href="/register">Créer mon compte</Link></p>
         <p className="muted small" style={{ marginTop: 18 }}>
           Vous n’avez pas encore de mot de passe ou vous l’avez oublié ? Contactez l’administrateur de votre organisation.
         </p>
