@@ -32,3 +32,8 @@ Non comparés : privilèges (GRANT), contenu des tables dont les compartiments d
 - Tests : `tests/inscription.sql`, à exécuter avec `tests/run.sh inscription` sur une base jetable.
 - La migration ajoute une exigence de confirmation de l'adresse e-mail avant la création de la demande. Aucun droit d'administration n'est attribué.
 - Ne pas fusionner ou déployer avant exécution des tests, revue des privilèges/RLS et configuration des URL de redirection Supabase Auth.
+
+
+- `20261201090000_inscription_autonome_multi_employeurs.sql` : préparation de l'inscription autonome multi-employeurs. Génère les slugs des employeurs existants et futurs, ferme les inscriptions par défaut, et encadre les demandes et approbations. **Non appliquée en production.**
+- Tests `tests/inscription.sql` : exécution via GitHub Actions sur PostgreSQL 16 jetable (`.github/workflows/supabase-sql-tests.yml`). Le résultat du passage enrichi est à confirmer avant merge.
+- Le build Next.js est contrôlé séparément par `.github/workflows/app-build.yml`.
