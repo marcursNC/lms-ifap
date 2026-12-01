@@ -135,6 +135,9 @@ Deno.serve(async (request: Request) => {
   if (siteError) return json({ error: 'Impossible de vérifier l’espace employeur.' }, 500)
   if (!site || !site.is_active) return json({ error: 'Espace employeur introuvable ou inactif.' }, 404)
 
+  // Ne jamais supprimer le compte Auth en compensation d'un échec métier ci-dessous :
+  // une requête concurrente peut déjà avoir rattaché ce même compte à l'employeur.
+  // Un compte Auth sans membership est récupérable par une nouvelle tentative d'invitation.
   // La vérification du membre cible se fait après résolution de son compte Auth.
   const redirectTo = new URL(`/espace/${site.slug}/auth/callback`, appUrl.origin)
   redirectTo.searchParams.set('next', '/')
@@ -169,11 +172,9 @@ Deno.serve(async (request: Request) => {
     .maybeSingle()
 
   if (targetMembershipError) {
-    if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
     return json({ error: 'Impossible de vérifier le rattachement existant.' }, 500)
   }
   if (targetMembership) {
-    if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
     return json({
       error: targetMembership.is_active
         ? 'Ce compte appartient déjà à cet employeur. Modifiez son rôle depuis la liste des membres.'
@@ -190,16 +191,13 @@ Deno.serve(async (request: Request) => {
       .limit(2)
 
     if (affiliationError) {
-      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-      return json({ error: 'Impossible de vérifier les affiliations actives de cet agent.' }, 500)
+        return json({ error: 'Impossible de vérifier les affiliations actives de cet agent.' }, 500)
     }
     if ((activeAffiliations || []).length > 1) {
-      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-      return json({ error: 'Plusieurs affiliations actives existent déjà pour ce compte. Une vérification administrative est nécessaire.' }, 409)
+        return json({ error: 'Plusieurs affiliations actives existent déjà pour ce compte. Une vérification administrative est nécessaire.' }, 409)
     }
     if ((activeAffiliations || []).some((item: any) => item.organization_id !== organizationId)) {
-      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-      return json({ error: 'Cet agent possède déjà une affiliation active auprès d’un autre employeur. Clôturez-la avant de le rattacher ici.' }, 409)
+        return json({ error: 'Cet agent possède déjà une affiliation active auprès d’un autre employeur. Clôturez-la avant de le rattacher ici.' }, 409)
     }
   }
 
@@ -219,7 +217,6 @@ Deno.serve(async (request: Request) => {
     .insert({ organization_id: organizationId, user_id: invitedUser.id, role, is_active: true })
 
   if (memberError) {
-    if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
     return json({ error: memberError.message || 'Impossible de rattacher ce compte à l’employeur.' }, 409)
   }
 
@@ -234,8 +231,7 @@ Deno.serve(async (request: Request) => {
 
     if (linkedProfileError) {
       await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-      return json({ error: 'Impossible de vérifier la fiche apprenant déjà rattachée.' }, 500)
+        return json({ error: 'Impossible de vérifier la fiche apprenant déjà rattachée.' }, 500)
     }
 
     const { data: emailProfiles, error: profileLookupError } = linkedProfiles?.length
@@ -250,15 +246,13 @@ Deno.serve(async (request: Request) => {
 
     if (profileLookupError) {
       await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-      return json({ error: 'Impossible de vérifier la fiche apprenant existante.' }, 500)
+        return json({ error: 'Impossible de vérifier la fiche apprenant existante.' }, 500)
     }
 
     const profile = emailProfiles?.[0]
     if (profile?.user_id && profile.user_id !== invitedUser.id) {
       await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-      return json({ error: 'Une fiche apprenant portant cette adresse est déjà reliée à un autre compte.' }, 409)
+        return json({ error: 'Une fiche apprenant portant cette adresse est déjà reliée à un autre compte.' }, 409)
     }
 
     const profileResult = profile
@@ -274,8 +268,7 @@ Deno.serve(async (request: Request) => {
 
     if (profileResult.error) {
       await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-      if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-      return json({ error: `Le compte est créé mais la fiche apprenant n’a pas pu être préparée : ${profileResult.error.message}` }, 500)
+        return json({ error: `Le compte est créé mais la fiche apprenant n’a pas pu être préparée : ${profileResult.error.message}` }, 500)
     }
   }
 
