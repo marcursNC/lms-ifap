@@ -65,3 +65,13 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 - Tests : `d5a6e3f4bea39d069f37e9fd5ae10a35368e0e6d`
 
 **Limites :** l'appel Auth et l'envoi du courriel ne font pas partie de la transaction SQL. En cas d'échec RPC, le compte Auth est conservé sans membership et peut être repris. Aucun déploiement production.
+
+
+## CI — correction des tests SQL (1er décembre 2026)
+
+- Build Next.js/Cloudflare du premier passage : succès (46562838665).
+- Tests SQL inscription : succès (46562838670).
+- Validation multi-employeurs : échec sur une faute de quoting dans les assertions de `branding.sql`, alors que le typage Deno avait réussi.
+- Correction du quoting PostgreSQL dans le commit `b1a1dc5e22986e7b1733813bc6a5df01ae91142b`.
+- Nouveaux runs en cours : 46563284141 (validation), 46563284129 (build), 46563284099 (inscription). Résultats à confirmer.
+- Aucun déploiement production.
