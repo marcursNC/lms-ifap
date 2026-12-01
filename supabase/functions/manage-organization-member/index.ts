@@ -164,43 +164,6 @@ Deno.serve(async (request: Request) => {
 
   if (!invitedUser) return json({ error: 'Le compte Auth n’a pas pu être déterminé.' }, 500)
 
-  const { data: targetMembership, error: targetMembershipError } = await admin
-    .from('organization_members')
-    .select('id,is_active')
-    .eq('organization_id', organizationId)
-    .eq('user_id', invitedUser.id)
-    .maybeSingle()
-
-  if (targetMembershipError) {
-    return json({ error: 'Impossible de vérifier le rattachement existant.' }, 500)
-  }
-  if (targetMembership) {
-    return json({
-      error: targetMembership.is_active
-        ? 'Ce compte appartient déjà à cet employeur. Modifiez son rôle depuis la liste des membres.'
-        : 'Ce compte est déjà rattaché mais suspendu. Réactivez-le depuis la liste des membres.',
-    }, 409)
-  }
-
-  if (role === 'learner') {
-    const { data: activeAffiliations, error: affiliationError } = await admin
-      .from('learners')
-      .select('id,organization_id')
-      .eq('user_id', invitedUser.id)
-      .is('ended_on', null)
-      .limit(2)
-
-    if (affiliationError) {
-        return json({ error: 'Impossible de vérifier les affiliations actives de cet agent.' }, 500)
-    }
-    if ((activeAffiliations || []).length > 1) {
-        return json({ error: 'Plusieurs affiliations actives existent déjà pour ce compte. Une vérification administrative est nécessaire.' }, 409)
-    }
-    if ((activeAffiliations || []).some((item: any) => item.organization_id !== organizationId)) {
-        return json({ error: 'Cet agent possède déjà une affiliation active auprès d’un autre employeur. Clôturez-la avant de le rattacher ici.' }, 409)
-    }
-  }
-
   let verificationSent = false
   if (!createdByInvitation && !invitedUser.email_confirmed_at) {
     const { error: resendError } = await admin.auth.resend({
@@ -212,64 +175,22 @@ Deno.serve(async (request: Request) => {
     verificationSent = true
   }
 
-  const { error: memberError } = await admin
-    .from('organization_members')
-    .insert({ organization_id: organizationId, user_id: invitedUser.id, role, is_active: true })
+  // Une seule transaction SQL crée le membership et, pour un apprenant, sa période.
+  // Le verrou org+compte sérialise les invitations concurrentes pour la même personne.
+  const { error: provisionError } = await admin.rpc('provision_organization_member', {
+    p_organization_id: organizationId,
+    p_user_id: invitedUser.id,
+    p_role: role,
+    p_email: email,
+    p_first_name: firstName,
+    p_last_name: lastName,
+  })
 
-  if (memberError) {
-    return json({ error: memberError.message || 'Impossible de rattacher ce compte à l’employeur.' }, 409)
-  }
-
-  if (role === 'learner') {
-    const { data: linkedProfiles, error: linkedProfileError } = await admin
-      .from('learners')
-      .select('id,user_id')
-      .eq('organization_id', organizationId)
-      .eq('user_id', invitedUser.id)
-      .is('ended_on', null)
-      .limit(1)
-
-    if (linkedProfileError) {
-      await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-        return json({ error: 'Impossible de vérifier la fiche apprenant déjà rattachée.' }, 500)
-    }
-
-    const { data: emailProfiles, error: profileLookupError } = linkedProfiles?.length
-      ? { data: linkedProfiles, error: null }
-      : await admin
-          .from('learners')
-          .select('id,user_id')
-          .eq('organization_id', organizationId)
-          .eq('email', email)
-          .is('ended_on', null)
-          .limit(1)
-
-    if (profileLookupError) {
-      await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-        return json({ error: 'Impossible de vérifier la fiche apprenant existante.' }, 500)
-    }
-
-    const profile = emailProfiles?.[0]
-    if (profile?.user_id && profile.user_id !== invitedUser.id) {
-      await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-        return json({ error: 'Une fiche apprenant portant cette adresse est déjà reliée à un autre compte.' }, 409)
-    }
-
-    const profileResult = profile
-      ? await admin.from('learners').update({ user_id: invitedUser.id, is_active: true, first_name: firstName, last_name: lastName }).eq('id', profile.id)
-      : await admin.from('learners').insert({
-          organization_id: organizationId,
-          user_id: invitedUser.id,
-          first_name: firstName,
-          last_name: lastName,
-          email,
-          is_active: true,
-        })
-
-    if (profileResult.error) {
-      await admin.from('organization_members').delete().eq('organization_id', organizationId).eq('user_id', invitedUser.id)
-        return json({ error: `Le compte est créé mais la fiche apprenant n’a pas pu être préparée : ${profileResult.error.message}` }, 500)
-    }
+  if (provisionError) {
+    const conflict = ['23505', '23514', 'P0001', 'P0002'].includes(provisionError.code || '')
+    return json({
+      error: provisionError.message || 'Impossible de rattacher ce compte à l’employeur.',
+    }, conflict ? 409 : 500)
   }
 
   return json({
