@@ -130,7 +130,7 @@ if ! grep -q 'CROSS_RPC_DONE' "$CROSS_FIRST_LOG"; then
 fi
 
 if psql -q -v ON_ERROR_STOP=1 -d "$DB" \
-  -c "begin; set local role service_role; $CROSS_CALL_B commit;" >"$CROSS_SECOND_LOG" 2>&1; then
+  -c "begin; $CROSS_CALL_B commit;" >"$CROSS_SECOND_LOG" 2>&1; then
   wait "$CROSS_FIRST_PID" || true
   echo "ÉCHEC — le flux d’inscription autonome a accepté un agent déjà rattaché." >&2
   cat "$CROSS_FIRST_LOG" "$CROSS_SECOND_LOG"
