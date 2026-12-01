@@ -36,7 +36,7 @@ Les étapes observées comprennent le build Next.js/OpenNext, les tests SQL sur 
 
 **Fichier :** `supabase/functions/manage-organization-member/index.ts`.
 
-Le flux actuel appelle Auth pour créer ou retrouver le compte, lit les memberships, insère la membership, puis crée/met à jour la fiche apprenant. Le traitement n'est pas idempotent et le nettoyage utilise des suppressions non protégées par une transaction commune.
+Le flux Auth crée ou retrouve le compte, puis appelle désormais une RPC SQL unique pour vérifier le rattachement et écrire membership + fiche apprenant. Le contrôle du doublon et les écritures sont sérialisés par verrou transactionnel sur le couple organisation/utilisateur.
 
 **Scénario concret :**
 1. La requête A crée le compte Auth et reçoit `createdByInvitation = true`.
@@ -48,28 +48,32 @@ Le flux actuel appelle Auth pour créer ou retrouver le compte, lit les membersh
 
 Le nettoyage des chemins d'erreur peut aussi supprimer une membership par couple organisation/utilisateur sans prouver qu'elle a été créée par la requête qui la supprime. Le risque n'est donc pas théorique : l'Edge Function contient un mécanisme de compensation qui ne possède pas l'information de propriété nécessaire pour annuler sans toucher le travail concurrent.
 
-**Correction recommandée :**
-- ne jamais supprimer un compte Auth sur la seule base du booléen local `createdByInvitation` après une erreur de rattachement ;
-- déplacer la vérification du doublon, le verrouillage, l'insertion de membership et la création/mise à jour de la fiche apprenant dans une seule RPC transactionnelle ;
-- sérialiser les opérations sur le couple organisation/utilisateur avec `pg_advisory_xact_lock` (ou un verrou de ligne équivalent) ;
-- faire retourner à la RPC un résultat explicite : créé, déjà membre, ou conflit métier ;
-- en cas d'échec de la RPC, conserver le compte Auth et permettre une reprise idempotente depuis l'administration. Un compte Auth sans membership est préférable à la suppression d'un compte qu'une requête concurrente a déjà utilisé.
+**Correction appliquée sur la branche :**
+- le compte Auth n'est plus supprimé en compensation d'une erreur métier ;
+- migration `20261201120000_provision_organization_member_atomique.sql` : RPC `public.provision_organization_member(...)`, avec verrou `pg_advisory_xact_lock`, contrôle du compte Auth, détection des memberships et affiliations actives, réutilisation d'une fiche RH précréée, création/liaison de la fiche apprenant et insertion de membership dans la même transaction ;
+- exécution de la RPC réservée à `service_role` ; `PUBLIC`, `anon` et `authenticated` sont révoqués ; `SECURITY DEFINER`, `search_path = ''`, objets qualifiés ;
+- Edge Function modifiée pour remplacer les écritures réseau séparées par cet appel unique ;
+- compte Auth conservé en cas d'échec, pour permettre une reprise.
+
+**Limites restantes :** le verrou rend atomique et sérialisé le provisionnement d'un même couple organisation/compte. La suite SQL ajoutée vérifie le cas nominal, le lien `agents`/`learners`, les privilèges et le refus d'un doublon séquentiel. Elle ne constitue pas un test de concurrence à deux connexions indépendantes. La RPC ne rend pas l'envoi e-mail transactionnel avec PostgreSQL.
 
 La RPC privilégiée devra être inaccessible à `anon` et `authenticated`, avec `EXECUTE` accordé uniquement à `service_role`, un `search_path = ''` et des noms de tables qualifiés. Revoir les droits effectifs après migration avec les Security Advisors.
 
-**Priorité : bloquante avant ouverture générale de la gestion des membres.**
+**Priorité : validation dynamique encore bloquante avant ouverture générale de la gestion des membres.**
 
 ### SEC-02 — Atomicité membership / fiche apprenant
 
 **Fichier :** `supabase/functions/manage-organization-member/index.ts`.
 
-L'insertion de membership et la création ou mise à jour de la fiche apprenant sont plusieurs appels réseau. Un arrêt de l'Edge Function entre ces appels peut laisser un rattachement incomplet. Les compensations actuelles sont elles-mêmes exposées aux courses.
+Depuis la migration `20261201120000_provision_organization_member_atomique.sql`, la fiche apprenant et la membership sont écrites dans une seule transaction PostgreSQL appelée par `provision_organization_member`. Un arrêt avant validation de la transaction annule les deux écritures. L'appel Auth / invitation et l'envoi du mail restent hors de cette transaction.
 
-**Correction recommandée :**
-- traiter membership + fiche apprenant dans la même transaction PostgreSQL ;
-- conserver dans l'Edge Function l'authentification, le contrôle du rôle de l'appelant et l'envoi/récupération du compte Auth ;
-- prévoir une reprise idempotente après incident d'envoi d'e-mail ou d'écriture ;
-- conserver les déclencheurs existants de liaison `agents` / `learners` et les tester explicitement.
+**Correction appliquée :**
+- membership + fiche apprenant sont écrites dans la même transaction PostgreSQL ;
+- l'Edge Function conserve l'authentification, le contrôle du rôle de l'appelant et la création/récupération Auth ;
+- la RPC réutilise les déclencheurs existants de liaison `agents` / `learners` ;
+- un test SQL vérifie la cohérence de cette liaison.
+
+**Limite :** la création Auth et l'envoi du courriel restent des opérations externes à la transaction. Un compte Auth peut donc exister sans membership si la RPC échoue ; il est conservé pour reprise.
 
 **Priorité : élevée, liée à SEC-01.**
 
@@ -142,3 +146,13 @@ Le flux `manage-organization-member` ne supprime désormais plus le compte Auth 
 **Portée exacte :** c'est une mitigation conservatoire de SEC-01, pas la correction transactionnelle complète. La membership et la fiche apprenant restent écrites en plusieurs appels ; le doublon concurrent peut encore produire un retour d'erreur pour l'une des requêtes. La RPC atomique et les tests de concurrence restent à faire.
 
 **Vérification effectuée :** relecture du fichier sur la branche ; aucune occurrence de `deleteUser(...)` ne subsiste dans cette Edge Function et le commentaire de protection est présent. Le connecteur GitHub n'a retourné aucun workflow pour ce commit ; le correctif n'est donc pas déclaré validé par CI.
+
+
+## 9. RPC transactionnelle ajoutée — 1er décembre 2026
+
+- Migration : `20261201120000_provision_organization_member_atomique.sql`.
+- Edge Function : `manage-organization-member` appelle désormais la RPC unique après résolution du compte Auth.
+- Tests ajoutés dans `supabase/tests/branding.sql` : provisionnement apprenant, cohérence de l'agent, privilèges et doublon séquentiel.
+- Commits : migration `13f0e3356a141fe519342734f007849233bce686`, Edge Function `b94782787d461fed3413df7820191b3a04ef5bf2`, tests `e231a59247cecf90b2d50b0017830c529c574bd5`.
+- **Non vérifié à ce stade :** exécution réelle de la suite SQL sur PostgreSQL jetable, test simultané avec deux connexions, tests Deno, build, SMTP, navigateur et CI sur ces commits.
+- Aucun déploiement Supabase ou Cloudflare ; aucune modification de production.
