@@ -173,3 +173,33 @@ Aucune migration ni Edge Function n'a été déployée sur Supabase de productio
 ### Rectification complémentaire des délimiteurs SQL
 
 Le second run de validation (46563284141) a révélé que la première correction automatisée avait également touché les délimiteurs dollar-quoted déjà présents dans le fichier de tests, en les transformant en `$$$...$$$`. Cette anomalie a été corrigée globalement dans le commit `00d72e6e041b373de882998f4b6c49be28013db2` en restaurant les délimiteurs PostgreSQL `$$...$$`. Le run 46563284141 reste donc en échec sur le fichier antérieur au dernier correctif ; le nouveau commit doit encore être validé par un run frais.
+
+
+
+## 11. État des correctifs et validations — 1er décembre 2026
+
+### SEC-01 / SEC-02 — provisionnement membre
+
+- La migration `20261201120000_provision_organization_member_atomique.sql` fournit la RPC transactionnelle `public.provision_organization_member(...)`, réservée à `service_role`, avec verrou transactionnel par couple organisation/compte et reprise idempotente.
+- `manage-organization-member` utilise cette RPC ; les écritures membership + fiche apprenant sont dans une transaction SQL unique.
+- Le flux `invite-initial-org-admin` ne supprime plus le compte Auth après un échec d'attribution concurrente. Aucun des deux flux d'invitation ne doit supprimer un compte Auth en compensation d'une erreur métier.
+- Les tests SQL couvrent le nominal, la liaison agent/fiche, les privilèges et la répétition idempotente. Un script dédié `supabase/tests/provision-concurrency.sh` utilise deux connexions PostgreSQL indépendantes : la première garde la transaction ouverte pendant que la seconde attend le verrou ; le résultat attendu est exactement un membership, une période apprenant active et un agent lié.
+- Le test de concurrence est intégré au workflow multi-employeurs après la reconstruction de la base jetable. Son résultat reste à confirmer dans le run courant.
+
+### SEC-03 — CORS
+
+- Les trois Edge Functions utilisent désormais `supabase/functions/_shared/cors.ts`.
+- Origine canonique : `LMS_PUBLIC_URL`. Origines supplémentaires facultatives : `LMS_ALLOWED_ORIGINS`, liste exacte séparée par des virgules.
+- Refus HTTP 403 des origines non autorisées, traitement des pré-vols OPTIONS, `Vary: Origin`, aucune valeur générique `*`. Les appels sans en-tête Origin restent possibles pour les usages serveur-à-serveur.
+- Tests Deno du helper réussis dans le workflow multi-employeurs run 46583742289 (étape « Test Edge Function CORS allowlist »).
+- Avant tout déploiement des fonctions, définir `LMS_PUBLIC_URL` dans chacune des trois fonctions et, si nécessaire, `LMS_ALLOWED_ORIGINS`. La documentation opérationnelle est dans `supabase/README.md`.
+
+### Résultats CI observés
+
+- Run 46583742289 : typage Deno, tests CORS Deno et helper tenant réussis ; tests SQL de branding exécutés mais échec de 8 assertions sur des délimiteurs nommés mal formés dans le fichier de test.
+- Correction ciblée des huit délimiteurs ouvrants `$q$$select` vers `$q$select` dans le commit `08ef2a528720f9bb55c006a300ff24c3b735b473`. Les délimiteurs PostgreSQL du fichier ont été recomptés : `$f$` = 4, `$$` = 76, `$q$` = 16, tous en nombre pair.
+- Le run de validation du commit `08ef2a5` est le run 46583921218 ; il doit encore confirmer les tests SQL, le test de concurrence et le build intégré. Les runs séparés build et inscription doivent également être vérifiés avant de déclarer la branche validée.
+
+### Limites inchangées
+
+Aucun déploiement des Edge Functions, aucune migration multi-employeurs appliquée en production, aucun changement SMTP/Auth ou déploiement applicatif de production. La recette navigateur Playwright et les e-mails réels restent à effectuer sur un environnement de recette. PR #5 conservée en brouillon.
