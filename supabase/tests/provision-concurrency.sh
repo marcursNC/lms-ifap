@@ -23,6 +23,9 @@ insert into public.organizations(id, name, kind)
 values ('$ORG_ID', 'T Provision Concurrence A', 'collectivite');
 insert into public.organizations(id, name, kind)
 values ('$ORG_B_ID', 'T Provision Concurrence B', 'collectivite');
+update public.organizations
+set slug='concurrency-b', registration_enabled=true, registration_requires_approval=false
+where id='$ORG_B_ID';
 insert into auth.users(id, email, email_confirmed_at)
 values ('$USER_ID', '$EMAIL', now()),
        ('$CROSS_USER_ID', 'cross.provision@example.test', now())
@@ -99,9 +102,10 @@ CROSS_CALL_A="select public.provision_organization_member(
   '$ORG_ID', '$CROSS_USER_ID', 'learner'::public.member_role,
   '$CROSS_EMAIL', 'Cross', 'Tenant'
 );"
-CROSS_CALL_B="select public.provision_organization_member(
-  '$ORG_B_ID', '$CROSS_USER_ID', 'learner'::public.member_role,
-  '$CROSS_EMAIL', 'Cross', 'Tenant'
+CROSS_CALL_B="set local role authenticated;
+select set_config('request.jwt.claim.sub', '$CROSS_USER_ID', true);
+select public.submit_organization_registration(
+  '$ORG_B_ID', 'Cross', 'Tenant', null, null
 );"
 
 {
@@ -128,7 +132,7 @@ fi
 if psql -q -v ON_ERROR_STOP=1 -d "$DB" \
   -c "begin; set local role service_role; $CROSS_CALL_B commit;" >"$CROSS_SECOND_LOG" 2>&1; then
   wait "$CROSS_FIRST_PID" || true
-  echo "ÉCHEC — deux employeurs ont accepté simultanément le même agent." >&2
+  echo "ÉCHEC — le flux d’inscription autonome a accepté un agent déjà rattaché." >&2
   cat "$CROSS_FIRST_LOG" "$CROSS_SECOND_LOG"
   exit 1
 fi
@@ -136,8 +140,8 @@ wait "$CROSS_FIRST_PID" || {
   cat "$CROSS_FIRST_LOG"
   exit 1
 }
-if ! grep -qi 'affiliation active' "$CROSS_SECOND_LOG"; then
-  echo "La seconde affiliation a échoué pour une raison inattendue." >&2
+if ! grep -qi 'rattachement employeur actif' "$CROSS_SECOND_LOG"; then
+  echo "Le flux d’inscription autonome a échoué pour une raison inattendue." >&2
   cat "$CROSS_SECOND_LOG"
   exit 1
 fi
