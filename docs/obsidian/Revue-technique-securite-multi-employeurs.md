@@ -23,18 +23,28 @@ date: 2026-12-01
 - [x] Tests SQL inscription — run 46557009806
 - [x] Validation multi-employeurs, Deno, PostgreSQL 17, RLS/Storage et build — run 46557009864
 
-Ces résultats ne constituent pas une recette réelle des e-mails ou du navigateur.
+Ces résultats concernent le commit `0975991ac2584fea197de0035ec947184666a472`. Ils ne valident pas automatiquement les commits documentaires suivants et ne constituent pas une recette réelle des e-mails ou du navigateur.
 
 ## Points identifiés
 
-- [ ] **SEC-01 — Concurrence des invitations :** deux requêtes simultanées peuvent créer une course entre la création Auth, l'insertion de membership et le nettoyage d'un compte nouvellement créé.
-- [ ] **SEC-02 — Atomicité :** membership et fiche apprenant sont écrites en plusieurs appels ; prévoir une RPC transactionnelle idempotente.
+- [ ] **SEC-01 — Course critique possible sur les invitations :** deux requêtes pour le même e-mail peuvent toutes deux constater l'absence de membership. Si la requête ayant créé le compte Auth perd la course d'insertion, son `deleteUser` peut supprimer le compte que l'autre requête vient de rattacher.
+- [ ] **SEC-02 — Atomicité :** membership et fiche apprenant sont écrites en plusieurs appels. Les compensations peuvent elles-mêmes toucher le travail d'une requête concurrente.
 - [ ] **SEC-03 — CORS :** remplacer l'origine générique par une liste d'origines autorisées.
-- [ ] **SEC-04 — E-mails :** tester les vraies invitations, confirmations, expirations et redirections sur SMTP de test.
+- [ ] **SEC-04 — E-mails :** tester invitations, confirmations, expirations et redirections sur SMTP de recette.
 - [ ] **SEC-05 — Isolation navigateur :** tester l'accès croisé A/B, les liens profonds et les callbacks avec Playwright.
 
+## Correction proposée SEC-01 / SEC-02
+
+1. Ne pas supprimer un compte Auth sur la seule base de `createdByInvitation` après un échec de rattachement.
+2. Créer une RPC privilégiée qui effectue dans une transaction unique : verrouillage organisation/utilisateur, contrôle du doublon, insertion de membership et création/mise à jour de la fiche apprenant.
+3. Sérialiser les appels concurrents avec `pg_advisory_xact_lock` ou un verrou de ligne.
+4. Réserver l'exécution de la RPC à `service_role` ; révoquer `PUBLIC`, `anon` et `authenticated`, définir `search_path = ''` et qualifier les objets.
+5. En cas d'échec, conserver le compte Auth et permettre une reprise idempotente.
+
+Tests indispensables : deux connexions indépendantes invitant le même e-mail, deux employeurs différents, profil RH précréé, compte déjà membre, échec après création Auth et vérification qu'aucune autre requête ne voit son compte ou sa membership supprimé.
+
 ## Environnement
-Le branching Supabase n'est pas disponible sur le niveau de forfait actuel. Aucun changement n'a été apporté à la production. Il faut choisir un environnement isolé avant la recette réelle.
+Le branching Supabase n'est pas disponible sur le niveau de forfait actuel. Aucun changement n'a été apporté à la production. Aucun test SMTP ou navigateur réel n'a été réalisé.
 
 ## Décision
-PR #5 conservée en brouillon. Pas de fusion ni déploiement production avant traitement des points critiques et recette.
+PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la recette. Pas de fusion ni déploiement production.
