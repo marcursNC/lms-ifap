@@ -231,3 +231,58 @@ En conséquence :
 6. Déployer les fonctions seulement après validation des secrets et du modèle e-mail.
 
 La configuration SMTP sandbox et les modèles d'e-mail restent un chantier séparé ; aucune adresse réelle d'agent ne doit être utilisée pour la recette.
+
+
+## 10. Revue des Edge Functions et préparation du déploiement — 2 décembre 2026
+
+### Sources contrôlées
+
+Les quatre fichiers suivants ont été relus dans l'arbre Git de la branche `integration/multi-employer-platform` au commit `48721fc56100f4b9fa47d3fccdc4e71f1114c405` :
+
+- `supabase/functions/invite-initial-org-admin/index.ts`
+- `supabase/functions/manage-organization-member/index.ts`
+- `supabase/functions/list-organization-members/index.ts`
+- `supabase/functions/_shared/cors.ts`
+
+### Contrôles positifs
+
+- Les trois fonctions n'acceptent que POST et OPTIONS ; les autres méthodes sont refusées.
+- Chaque fonction exige un Bearer token et valide l'utilisateur avec `auth.getUser(token)`.
+- Les fonctions d'invitation et de gestion vérifient le rôle platform_admin ou org_admin sur l'organisation ciblée.
+- L'attribution du rôle platform_admin est réservée à un platform_admin.
+- La consultation des membres vérifie le périmètre employeur avant toute lecture via la clé service-role.
+- Les liens d'invitation utilisent le callback tenant-aware `/espace/<slug>/auth/callback`.
+- La fonction CORS refuse les origines `null` et toute origine non explicitement autorisée ; elle n'accepte que des origines HTTPS (ou localhost HTTP).
+- Les opérations métier de rattachement passent par les RPC transactionnelles `assign_initial_organization_admin` et `provision_organization_member`.
+
+### Configuration de secrets nécessaire
+
+Les trois fonctions utilisent les secrets système Supabase `SUPABASE_URL`, la clé publishable/anon et la clé secrète/service-role. Supabase les fournit normalement dans l'environnement Edge Functions du projet.
+
+Les secrets applicatifs à ajouter au seul projet staging sont :
+
+| Nom | Valeur attendue |
+|---|---|
+| `LMS_PUBLIC_URL` | `https://integration-multi-employer-platform-lms-ifap.marcdelareunion.workers.dev` |
+| `LMS_ALLOWED_ORIGINS` | La même origine exacte ; liste séparée par virgules uniquement si une deuxième origine de recette est réellement nécessaire |
+
+Ne pas ajouter de slash final, chemin, joker ou domaine de production. Ne jamais copier la clé service-role dans Cloudflare, GitHub ou Obsidian.
+
+### Décision de déploiement
+
+Le projet staging renvoie encore une liste vide de fonctions Edge. Le déploiement n'est volontairement pas lancé : les secrets CORS ne sont pas vérifiables ni configurables via les actions Supabase actuellement disponibles. Déployer avant leur configuration ferait échouer les appels navigateur et les invitations.
+
+Une fois les deux secrets ajoutés dans Supabase Dashboard > Edge Functions > Secrets, les trois fonctions pourront être déployées sur le projet `fmlhyymjkswthzokotkm`, avec `verify_jwt=true`. Les fonctions valident aussi explicitement le token dans leur code ; le contrôle JWT au niveau passerelle doit rester activé.
+
+### Recette à réaliser après déploiement
+
+1. OPTIONS depuis l'origine de preview autorisée : réponse 204 et en-têtes CORS présents.
+2. OPTIONS depuis une origine non autorisée : réponse 403.
+3. POST sans token : 401.
+4. POST avec token valide mais rôle insuffisant : 403.
+5. Lister les membres A avec admin A : succès ; tenter B : 403.
+6. Inviter un nouvel utilisateur fictif et vérifier le lien de callback tenant.
+7. Rattacher un compte fictif existant et vérifier qu'aucun compte Auth n'est supprimé en cas d'échec métier.
+8. Vérifier les journaux Edge et les e-mails de test.
+
+**État à cette date :** revue statique terminée ; secrets à configurer manuellement ; aucune Edge Function déployée ; aucun changement en production.
