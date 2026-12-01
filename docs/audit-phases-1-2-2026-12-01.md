@@ -322,3 +322,43 @@ La liste des fonctions a été relue immédiatement après déploiement via l'AP
 Le déploiement n'est donc pas assimilé à une recette fonctionnelle réussie. Aucun utilisateur réel n'a été invité et aucune donnée personnelle réelle n'a été créée.
 
 **Garde-fous maintenus :** projet staging uniquement ; aucune modification de production ; PR #5 non fusionnée.
+
+
+## 12. Première recette des Edge Functions — 2 décembre 2026
+
+### Contrôles réalisés
+
+- Relecture des trois fonctions telles qu'elles sont réellement déployées : versions actives confirmées, `verify_jwt=true`.
+- Vérification des bundles : chaque fonction contient son `index.ts` et la dépendance partagée `_shared/cors.ts`.
+- Relecture du test unitaire `supabase/functions/_shared/cors_test.ts`. Il couvre :
+  - allowlist exacte issue de `LMS_PUBLIC_URL` et `LMS_ALLOWED_ORIGINS` ;
+  - autorisation d'une origine déclarée et réponse `Vary: Origin` ;
+  - refus d'une origine inconnue et de l'origine opaque `null` ;
+  - appels serveur sans en-tête Origin sans ouverture CORS ;
+  - rejet d'une valeur de configuration contenant un chemin.
+- Consultation des logs Edge du projet staging : aucune invocation de fonction n'est encore visible dans la fenêtre interrogée.
+
+### Limite du test HTTP depuis l'automatisation
+
+Une tentative de recette navigateur a été lancée sur la preview Cloudflare. L'outil navigateur ne permet pas d'exécuter du JavaScript arbitraire dans le contexte de la page ; il n'a donc pas pu envoyer les requêtes `fetch()` OPTIONS/POST. Aucun statut HTTP ni en-tête CORS n'est revendiqué comme testé.
+
+Le smoke test navigateur n'a créé aucune donnée et n'a appelé aucune fonction. Il s'agit d'une limite d'outillage, pas d'un échec des fonctions.
+
+### Résultat honnête à ce stade
+
+| Contrôle | Résultat |
+|---|---|
+| Trois fonctions actives dans le bon projet | Confirmé |
+| JWT obligatoire à la passerelle | Confirmé |
+| Dépendance CORS présente dans les bundles | Confirmé |
+| Tests unitaires CORS présents dans le dépôt | Confirmé par lecture du code ; exécution non réalisée ici |
+| OPTIONS depuis origine autorisée/interdite | À exécuter |
+| POST sans token / token invalide | À exécuter |
+| Droits réels A/B | À exécuter avec comptes de recette |
+| Invitations et e-mails | À exécuter après configuration SMTP sandbox |
+
+### Suite
+
+Pour les tests HTTP, utiliser un terminal disposant de `curl` ou un environnement de test avec accès réseau. Les requêtes OPTIONS et POST sans Authorization sont non destructives. Les tests avec utilisateur doivent attendre la création de comptes fictifs dédiés. Ne pas utiliser de compte réel et ne jamais placer de clé service-role dans une commande client.
+
+**Aucune modification de production ; PR #5 toujours non fusionnée.**
