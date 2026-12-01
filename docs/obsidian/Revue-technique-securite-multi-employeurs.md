@@ -48,3 +48,10 @@ Le branching Supabase n'est pas disponible sur le niveau de forfait actuel. Aucu
 
 ## Décision
 PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la recette. Pas de fusion ni déploiement production.
+
+
+## Correctif conservatoire appliqué
+- [x] Commit `07ab5c1fb3bb25495c587e103fa0825f2f887f68` : suppression des suppressions automatiques de comptes Auth dans `manage-organization-member`, afin d'éviter qu'une requête concurrente efface le compte qu'une autre vient de rattacher.
+- [ ] RPC transactionnelle membership + fiche apprenant : reste à réaliser.
+- [ ] Tests de concurrence à deux connexions : restent à réaliser.
+- [ ] Aucun workflow CI n'a été retourné pour ce commit ; ne pas le considérer comme validé.
