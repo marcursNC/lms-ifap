@@ -95,7 +95,7 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 - [x] Helper partagé `supabase/functions/_shared/cors.ts` : allowlist exacte issue de `LMS_PUBLIC_URL` et de `LMS_ALLOWED_ORIGINS`.
 - [x] OPTIONS, `Vary: Origin`, refus 403 des origines non autorisées, aucune origine `*`.
 - [x] Appels sans Origin compatibles serveur-à-serveur.
-- [x] Tests Deno réussis dans le run 46583742289.
+- [x] Tests Deno réussis dans les runs 46583742289 et 46584306417.
 - [ ] Configurer `LMS_PUBLIC_URL` (et si besoin `LMS_ALLOWED_ORIGINS`) avant déploiement des trois Edge Functions.
 
 ### CI et reste à faire
