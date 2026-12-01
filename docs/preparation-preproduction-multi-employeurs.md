@@ -138,7 +138,7 @@ Un test d'isolation doit prouver que le serveur et la base refusent l'accès ; l
 
 - Les tests automatisés SQL, Deno, routage tenant, sécurité des redirections, Playwright public et build Cloudflare sont validés sur la branche d'intégration.
 - La preview Cloudflare sert aux contrôles publics ; elle ne constitue pas à elle seule un environnement de recette authentifiée.
-- Le projet Supabase de staging, les boîtes e-mail de test et les comptes fictifs ne sont pas encore disponibles/confirmés.
+- À la date de cette première rédaction, le projet de staging, les boîtes e-mail de test et les comptes fictifs n'étaient pas encore disponibles ; voir les sections 10 à 12 pour l'état actualisé.
 - Aucun déploiement de migration multi-employeurs, d'Edge Function, de configuration Auth/SMTP ou d'application sur la production n'est autorisé ou réalisé dans le cadre de cette préparation.
 ## 10. Projet Supabase de préproduction créé — 1er décembre 2026
 
@@ -215,3 +215,16 @@ Ces avertissements sont consignés comme éléments de revue ; aucune correction
 - Aucun déploiement, migration ou réglage de production n'a été effectué.
 
 **Prochaine étape :** configurer le périmètre Auth/e-mail de préproduction, déployer les trois Edge Functions sur le seul projet staging avec CORS restreint, puis créer les comptes de recette et exécuter les parcours authentifiés.
+
+## 12. Comparaison avec la production et contrôle des alertes
+
+Comparaison effectuée par version de migration (et non par libellé, qui peut différer selon l'outil) :
+
+- Production : 42 migrations enregistrées.
+- Staging : 51 migrations enregistrées.
+- Versions communes : 42 / 42 ; aucune migration de production ne manque dans le staging.
+- 9 versions supplémentaires dans le staging : le rattrapage historique `20261125000000` et les 8 migrations multi-employeurs de la branche.
+
+Le contrôle Supabase avec le seuil « critical » ne remonte aucune alerte critique. Les avertissements de sécurité et de performance listés en section 11 restent à examiner avant ouverture de la recette ; « aucune alerte critique » ne signifie pas que la revue de sécurité est terminée.
+
+**Note de mise à jour documentaire :** la section 9 décrit l'état initial du runbook avant création du projet. Les sections 10 à 12 font foi pour l'état réel après bootstrap.
