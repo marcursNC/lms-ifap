@@ -176,3 +176,58 @@ La tentative de vérification navigateur TinyFish n'a pas démarré, le solde du
 5. Exécuter les tests Playwright authentifiés et la matrice d'isolation A/B.
 
 **Garde-fou :** aucune modification de production, aucune fusion de la PR #5, aucun déploiement Edge Functions tant que la configuration CORS staging n'est pas prête.
+
+
+## 9. Vérification du routage Auth et préparation de la configuration — 2 décembre 2026
+
+### Contrôles du projet Supabase staging
+
+- Projet confirmé : `LMS-IFAP-STAGING`, ref `fmlhyymjkswthzokotkm`, statut `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- URL API confirmée : `https://fmlhyymjkswthzokotkm.supabase.co`.
+- Une clé publishable active existe pour ce projet ; sa valeur n'est volontairement pas reproduite dans la documentation.
+- Aucune Edge Function n'est encore déployée.
+
+### Callback applicatif vérifié dans le code
+
+Le dépôt contient un seul handler Next.js : `app/auth/callback/route.js`.
+
+Le middleware :
+- reconnaît les URL `/espace/<slug>/...` ;
+- vérifie que l'espace existe et est actif ;
+- réécrit en interne le chemin tenant vers le handler correspondant ;
+- transmet le slug d'employeur dans un en-tête serveur ;
+- laisse passer publiquement `/auth/callback` dans le contexte tenant.
+
+Les Edge Functions construisent les liens d'invitation avec :
+`/espace/<slug>/auth/callback`.
+
+Il faut donc autoriser dans Supabase Auth les deux formes de callback du Worker de recette :
+- `https://integration-multi-employer-platform-lms-ifap.marcdelareunion.workers.dev/auth/callback`
+- `https://integration-multi-employer-platform-lms-ifap.marcdelareunion.workers.dev/espace/*/auth/callback`
+
+Site URL à utiliser pour les tests : `https://integration-multi-employer-platform-lms-ifap.marcdelareunion.workers.dev`.
+
+Ne pas autoriser de joker sur l'ensemble du domaine `workers.dev`. La preview par commit est éphémère ; privilégier l'URL stable de la preview de branche pour les tests Auth.
+
+La documentation Supabase confirme que les URL de redirection doivent correspondre à la Redirect URL allow list et que `*` ne traverse pas les séparateurs `/` ou `.`. Le joker de chemin ci-dessus est donc volontairement limité au segment de slug. Référence : https://supabase.com/docs/guides/auth/redirect-urls
+
+### Limite d'exécution constatée
+
+Les outils Supabase disponibles permettent de lire le projet, les clés publiques, les migrations et les Edge Functions, mais ne proposent pas d'action pour modifier la configuration Auth (Site URL / Redirect URLs), le SMTP ou les secrets Edge Functions. La session navigateur Supabase n'est pas encore exploitable par l'automatisation.
+
+En conséquence :
+- aucun réglage Auth ou SMTP n'a été modifié ;
+- aucun secret n'a été ajouté ;
+- aucune Edge Function n'a été déployée ;
+- aucune clé, même publishable, n'est consignée dans Git ou Obsidian.
+
+### Ordre de configuration manuel dans le dashboard staging
+
+1. Ouvrir le projet `LMS-IFAP-STAGING` (vérifier impérativement le Project Ref `fmlhyymjkswthzokotkm`).
+2. Dans Authentication > URL Configuration, définir la Site URL sur l'URL de preview de branche ci-dessus.
+3. Ajouter les deux Redirect URLs précises listées dans cette section.
+4. Enregistrer, puis vérifier que la production conserve ses propres URL.
+5. Configurer ensuite les secrets Edge Functions `LMS_PUBLIC_URL` et `LMS_ALLOWED_ORIGINS` dans le projet staging, avec l'origine de preview exacte.
+6. Déployer les fonctions seulement après validation des secrets et du modèle e-mail.
+
+La configuration SMTP sandbox et les modèles d'e-mail restent un chantier séparé ; aucune adresse réelle d'agent ne doit être utilisée pour la recette.
