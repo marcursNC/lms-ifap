@@ -54,13 +54,14 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 - [x] Commit `07ab5c1fb3bb25495c587e103fa0825f2f887f68` : suppression des suppressions automatiques de comptes Auth dans `manage-organization-member`, afin d'éviter qu'une requête concurrente efface le compte qu'une autre vient de rattacher.
 - [x] RPC `public.provision_organization_member(...)` ajoutée dans `20261201120000_provision_organization_member_atomique.sql` : verrou org/compte, contrôle du compte Auth, réutilisation ou création de la fiche apprenant, insertion membership dans une transaction.
 - [x] Edge Function `manage-organization-member` basculée vers cet appel unique ; aucune suppression compensatoire de compte Auth.
-- [x] Tests SQL ajoutés : cas nominal, cohérence `agents`/`learners`, privilèges et doublon séquentiel.
+- [x] Tests SQL ajoutés : cas nominal, cohérence `agents`/`learners`, privilèges et reprise idempotente sans doublon.
 - [ ] Test de concurrence à deux connexions indépendantes : non réalisé.
 - [ ] Exécuter la suite SQL, tests Deno et build sur les commits récents ; aucun résultat CI n'est encore confirmé.
 
 ### Références des commits
-- Migration : `13f0e3356a141fe519342734f007849233bce686`
+- Migration initiale : `13f0e3356a141fe519342734f007849233bce686`
+- Durcissement idempotence : `8f2a109f335a4065bcc8c717ce05c719dd9c2953`
 - Edge Function : `b94782787d461fed3413df7820191b3a04ef5bf2`
-- Tests : `e231a59247cecf90b2d50b0017830c529c574bd5`
+- Tests : `d5a6e3f4bea39d069f37e9fd5ae10a35368e0e6d`
 
 **Limites :** l'appel Auth et l'envoi du courriel ne font pas partie de la transaction SQL. En cas d'échec RPC, le compte Auth est conservé sans membership et peut être repris. Aucun déploiement production.
