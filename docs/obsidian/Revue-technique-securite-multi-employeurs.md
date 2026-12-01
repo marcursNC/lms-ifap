@@ -75,3 +75,6 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 - Correction du quoting PostgreSQL dans le commit `b1a1dc5e22986e7b1733813bc6a5df01ae91142b`.
 - Nouveaux runs en cours : 46563284141 (validation), 46563284129 (build), 46563284099 (inscription). Résultats à confirmer.
 - Aucun déploiement production.
+
+
+- Le run de validation suivant a révélé une seconde anomalie de quoting introduite par la correction précédente (délimiteurs `$$$` au lieu de `$$`). Restaurée dans le commit `00d72e6e041b373de882998f4b6c49be28013db2`. Le run en échec correspond à l'ancien commit ; validation fraîche encore attendue.
