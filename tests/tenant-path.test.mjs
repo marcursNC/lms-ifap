@@ -20,3 +20,20 @@ test('does not double-prefix or rewrite external destinations', () => {
   assert.equal(tenantPath('https://example.com', '/espace/ifap'), 'https://example.com')
   assert.equal(tenantPath('/login', '/'), '/login')
 })
+
+
+test('rejects malformed tenant slugs and keeps tenant boundaries', () => {
+  assert.equal(tenantSlugFromPath('/espace/%2Fadmin/login'), null)
+  assert.equal(tenantSlugFromPath('/espace/../login'), null)
+  assert.equal(tenantSlugFromPath('/espace/slug_invalide/login'), null)
+  assert.equal(tenantPath('/espace/employeur-b/courses', '/espace/employeur-a/login'), '/espace/employeur-a')
+})
+
+test('preserves safe internal query strings and fragments', () => {
+  assert.equal(
+    tenantPath('/courses/42?tab=documents#programme', '/espace/province-sud/login'),
+    '/espace/province-sud/courses/42?tab=documents#programme'
+  )
+  assert.equal(tenantPath('//example.org/path', '/espace/ifap'), '//example.org/path')
+  assert.equal(tenantPath('relative/path', '/espace/ifap'), 'relative/path')
+})
