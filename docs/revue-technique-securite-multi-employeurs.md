@@ -2,12 +2,12 @@
 
 **Date :** 1er décembre 2026  
 **Branche examinée :** `integration/multi-employer-platform`  
-**Périmètre :** trois Edge Functions, callback Auth, middleware tenant, migrations et workflows CI.  
-**Statut :** revue statique ; ne remplace pas une recette dynamique ni un audit de sécurité externe.
+**Périmètre :** Edge Functions, callback Auth, middleware tenant, migrations et workflows CI.  
+**Statut :** revue statique approfondie ; ne remplace pas une recette dynamique ni un audit de sécurité externe.
 
 ## 1. Éléments vérifiés
 
-Les trois workflows GitHub Actions déclenchés par le commit documentaire `0975991ac2584fea197de0035ec947184666a472` sont terminés avec succès :
+Les trois workflows GitHub Actions déclenchés sur le commit `0975991ac2584fea197de0035ec947184666a472` sont terminés avec succès :
 
 | Workflow | Run | Résultat |
 |---|---:|---|
@@ -15,121 +15,119 @@ Les trois workflows GitHub Actions déclenchés par le commit documentaire `0975
 | Supabase SQL tests — inscription | 46557009806 | Succès |
 | LMS multi-employer validation | 46557009864 | Succès |
 
-Les étapes observées comprennent :
-- build Next.js et bundle OpenNext / Cloudflare ;
-- tests SQL d'inscription sur PostgreSQL jetable ;
-- vérification Deno des trois Edge Functions ;
-- tests du helper tenant ;
-- rejeu des migrations et tests SQL branding/RLS/Storage ;
-- build Next.js.
-
-Cela confirme la validation automatisée du code sur cette révision. Cela ne confirme pas l'envoi réel des e-mails ni le comportement en navigateur avec des comptes réels.
+Les étapes observées comprennent le build Next.js/OpenNext, les tests SQL sur PostgreSQL jetable, la vérification Deno, les tests tenant, RLS/Storage et le build. Ces validations concernent le commit cité, pas automatiquement les commits documentaires postérieurs. Elles ne prouvent pas l'envoi réel des e-mails ni le comportement en navigateur.
 
 ## 2. Contrôles positifs observés
 
 - Les Edge Functions valident le JWT via `auth.getUser(token)` avant les opérations privilégiées.
-- La clé service-role est lue côté serveur et n'est pas transmise dans les réponses.
+- La clé service-role reste côté serveur.
 - Les autorisations d'administration sont vérifiées côté serveur dans `organization_members`.
 - Un administrateur employeur ne peut pas attribuer le rôle `platform_admin`.
-- La fonction de liste limite la lecture au périmètre de l'employeur ou à l'administration centrale.
-- Les inscriptions autonomes exigent une adresse e-mail confirmée et l'ouverture explicite des inscriptions.
-- Le callback vérifie la cohérence entre le portail tenant et l'organisation portée par les métadonnées.
-- Les routes métier sont protégées par l'appartenance active et les règles RLS ; le slug et les en-têtes tenant ne constituent pas une autorisation.
+- La liste des membres est limitée au périmètre autorisé.
+- Les inscriptions autonomes exigent une adresse confirmée et l'ouverture explicite des inscriptions.
+- Le callback vérifie la cohérence entre portail tenant et organisation.
+- Les en-têtes tenant fournis par le navigateur sont supprimés avant résolution du slug.
 - Les mutations du slug et de l'activation passent par la RPC contrôlée `update_organization_site`.
-- La protection du dernier administrateur actif est mise en œuvre au niveau base.
+- La protection du dernier administrateur actif est réalisée au niveau base.
 
 ## 3. Points à traiter avant préproduction
 
-### SEC-01 — Concurrence lors d'invitations simultanées
-
-**Fichiers :** `supabase/functions/manage-organization-member/index.ts`, `supabase/functions/invite-initial-org-admin/index.ts`.
-
-Le flux d'invitation crée ou retrouve un compte Auth, vérifie l'appartenance, puis insère la membership. Ces étapes sont réparties entre plusieurs appels réseau et ne constituent pas une seule transaction.
-
-Scénario à tester : deux requêtes simultanées pour la même adresse e-mail et le même employeur. La requête ayant créé le compte Auth peut échouer à l'insertion de membership après que l'autre requête a réussi. Son nettoyage conditionnel peut alors supprimer le compte Auth que l'autre requête vient de rattacher.
-
-**Action recommandée :**
-- ajouter un test de concurrence sur deux invitations identiques ;
-- rendre le provisionnement idempotent et atomique côté base pour la membership et la fiche apprenant ;
-- ne supprimer un compte Auth créé que si aucune membership ni fiche liée n'existe encore, après relecture serveur et avec une stratégie empêchant la course.
-
-**Priorité :** élevée avant ouverture des invitations à grande échelle.
-
-### SEC-02 — Cohérence transactionnelle membership / fiche apprenant
+### SEC-01 — Course concurrente pendant une invitation
 
 **Fichier :** `supabase/functions/manage-organization-member/index.ts`.
 
-L'insertion de membership et la création ou mise à jour de la fiche apprenant sont réalisées en plusieurs requêtes. Le code tente de compenser les erreurs en supprimant la membership, mais un arrêt du processus entre deux appels peut laisser un état partiel.
+Le flux actuel appelle Auth pour créer ou retrouver le compte, lit les memberships, insère la membership, puis crée/met à jour la fiche apprenant. Le traitement n'est pas idempotent et le nettoyage utilise des suppressions non protégées par une transaction commune.
 
-**Action recommandée :**
-- déplacer le rattachement métier dans une RPC transactionnelle unique appelée par l'Edge Function ;
-- conserver dans l'Edge Function uniquement l'authentification, l'invitation Auth et la validation de l'appelant ;
-- prévoir une opération de réconciliation idempotente si l'envoi d'e-mail ou le rattachement échoue.
+**Scénario concret :**
+1. La requête A crée le compte Auth et reçoit `createdByInvitation = true`.
+2. La requête B, exécutée presque simultanément pour le même e-mail, retrouve ce compte existant.
+3. A et B vérifient toutes deux qu'aucune membership n'existe.
+4. B insère la membership et poursuit la création de la fiche apprenant.
+5. A tente la même insertion ; la contrainte unique la fait échouer.
+6. A exécute alors `deleteUser(invitedUser.id)`. Cette suppression peut supprimer le compte que B vient de rattacher, avec les effets de cascade associés.
 
-**Priorité :** élevée pour les invitations d'apprenants.
+Le nettoyage des chemins d'erreur peut aussi supprimer une membership par couple organisation/utilisateur sans prouver qu'elle a été créée par la requête qui la supprime. Le risque n'est donc pas théorique : l'Edge Function contient un mécanisme de compensation qui ne possède pas l'information de propriété nécessaire pour annuler sans toucher le travail concurrent.
+
+**Correction recommandée :**
+- ne jamais supprimer un compte Auth sur la seule base du booléen local `createdByInvitation` après une erreur de rattachement ;
+- déplacer la vérification du doublon, le verrouillage, l'insertion de membership et la création/mise à jour de la fiche apprenant dans une seule RPC transactionnelle ;
+- sérialiser les opérations sur le couple organisation/utilisateur avec `pg_advisory_xact_lock` (ou un verrou de ligne équivalent) ;
+- faire retourner à la RPC un résultat explicite : créé, déjà membre, ou conflit métier ;
+- en cas d'échec de la RPC, conserver le compte Auth et permettre une reprise idempotente depuis l'administration. Un compte Auth sans membership est préférable à la suppression d'un compte qu'une requête concurrente a déjà utilisé.
+
+La RPC privilégiée devra être inaccessible à `anon` et `authenticated`, avec `EXECUTE` accordé uniquement à `service_role`, un `search_path = ''` et des noms de tables qualifiés. Revoir les droits effectifs après migration avec les Security Advisors.
+
+**Priorité : bloquante avant ouverture générale de la gestion des membres.**
+
+### SEC-02 — Atomicité membership / fiche apprenant
+
+**Fichier :** `supabase/functions/manage-organization-member/index.ts`.
+
+L'insertion de membership et la création ou mise à jour de la fiche apprenant sont plusieurs appels réseau. Un arrêt de l'Edge Function entre ces appels peut laisser un rattachement incomplet. Les compensations actuelles sont elles-mêmes exposées aux courses.
+
+**Correction recommandée :**
+- traiter membership + fiche apprenant dans la même transaction PostgreSQL ;
+- conserver dans l'Edge Function l'authentification, le contrôle du rôle de l'appelant et l'envoi/récupération du compte Auth ;
+- prévoir une reprise idempotente après incident d'envoi d'e-mail ou d'écriture ;
+- conserver les déclencheurs existants de liaison `agents` / `learners` et les tester explicitement.
+
+**Priorité : élevée, liée à SEC-01.**
 
 ### SEC-03 — Origine CORS
 
-**Fichiers :** les trois Edge Functions.
+**Fichiers :** Edge Functions de gestion des membres, liste et invitation initiale.
 
-Les réponses utilisent actuellement `Access-Control-Allow-Origin: *`. Les endpoints exigent un bearer token et contrôlent les droits côté serveur, donc ce réglage n'est pas à lui seul une preuve de contournement. Pour une plateforme publique, il est néanmoins préférable de limiter les origines aux domaines LMS autorisés, y compris les domaines de portails employeurs.
+Les réponses utilisent `Access-Control-Allow-Origin: *`. Les endpoints exigent un bearer token et contrôlent les droits côté serveur : ce réglage n'est pas à lui seul une preuve de contournement. Il reste préférable de limiter les origines aux domaines LMS de production et de recette, y compris les portails employeurs, avec `Vary: Origin`.
 
-**Action recommandée :**
-- établir la liste des origines de production et de préproduction ;
-- répondre avec l'origine autorisée correspondante et `Vary: Origin` ;
-- refuser les origines non autorisées pour les requêtes navigateur, sans remplacer les contrôles JWT et d'autorisation.
-
-**Priorité :** moyenne, à faire avant exposition publique.
+**Priorité : moyenne, avant exposition publique.**
 
 ### SEC-04 — Invitations réelles et redirections Auth
 
-**Fichiers :** Edge Functions, callback et configuration Supabase Auth.
+Tester avec SMTP de recette : nouvel utilisateur, compte existant, compte non confirmé, lien expiré, renvoi, callback vers le bon portail et refus d'un lien utilisé sur le mauvais portail. N'utiliser aucune adresse réelle d'agent.
 
-Les redirections générées ciblent `/espace/<slug>/auth/callback`. Le code doit être testé avec les modèles d'e-mail, le SMTP et la liste réelle des URL autorisées par Supabase Auth.
+**Priorité : bloquante pour l'acceptation fonctionnelle.**
 
-**Action recommandée :**
-- tester nouvel utilisateur, compte existant, compte non confirmé, lien expiré et renvoi ;
-- vérifier que chaque lien revient sur le bon portail ;
-- vérifier qu'un lien A ne permet jamais d'entrer dans B ;
-- ne jamais utiliser une adresse réelle d'agent pour la recette.
+### SEC-05 — Isolation navigateur
 
-**Priorité :** bloquante pour l'acceptation fonctionnelle.
+Tester avec Playwright : navigation A vers B, session déjà ouverte sur A puis accès à B, routes d'authentification, retours après confirmation e-mail, liens profonds, rafraîchissement et navigation mobile.
 
-### SEC-05 — Contrôles d'isolation en navigation
+**Priorité : bloquante pour la recette.**
 
-**Fichiers :** `middleware.js`, `app/auth/callback/route.js`, composants tenant-aware.
+## 4. Couverture de tests à compléter
 
-La revue statique confirme la suppression des en-têtes tenant fournis par le navigateur et leur réinjection après résolution du slug. Il reste à tester en navigateur :
-- navigation directe vers les URL d'un autre employeur ;
-- session déjà ouverte sur A puis accès à B ;
-- accès aux routes d'authentification avec et sans préfixe tenant ;
-- retours après confirmation e-mail ;
-- liens profonds, rafraîchissement et navigation mobile.
+Le script `supabase/tests/run.sh` sait rejouer les migrations et lancer les suites SQL, mais la branche ne dispose pas encore d'une suite dédiée couvrant les Edge Functions de gestion des membres et le scénario de concurrence décrit en SEC-01.
 
-**Priorité :** bloquante pour la recette.
+Tests à ajouter :
+- deux invitations simultanées du même e-mail dans le même employeur ;
+- deux invitations simultanées du même e-mail dans deux employeurs différents ;
+- nouvelle tentative après succès partiel Auth mais échec de la RPC ;
+- membre déjà présent actif ou suspendu ;
+- fiche apprenant précréée non reliée, déjà reliée au même compte ou reliée à un autre compte ;
+- absence de suppression d'un compte Auth ou d'une membership appartenant à une autre requête ;
+- contrôle des privilèges SQL : RPC inaccessible à `anon` et `authenticated`, accessible au seul `service_role`.
 
-## 4. Limites de cette revue
+La concurrence doit être testée avec deux connexions PostgreSQL indépendantes ou deux appels Edge Function simultanés ; une suite SQL séquentielle seule ne suffit pas.
+
+## 5. Limites et environnement
 
 - Aucun environnement Supabase de préproduction n'a été créé : le branching est indisponible sur le niveau de forfait actuel.
-- Aucune Edge Function n'est déployée sur le projet de production.
+- Aucune Edge Function du lot n'est déployée sur la production.
 - Aucune migration du lot multi-employeurs n'a été appliquée à la production.
-- Aucun SMTP de test ni parcours d'e-mail réel n'a été exécuté.
-- Aucun test Playwright n'a été exécuté dans cette étape.
-- Les Security Advisors de production contiennent des avertissements préexistants qui doivent être distingués des objets du nouveau lot après déploiement sur un environnement isolé.
+- Aucun SMTP réel ni parcours navigateur Playwright n'a été exécuté dans cette revue.
+- Les avertissements Security Advisors préexistants doivent être distingués des objets du nouveau lot sur un environnement isolé.
 
-## 5. Plan d'action priorisé
+## 6. Plan d'action priorisé
 
-1. [ ] Ajouter un test de concurrence pour les invitations simultanées.
-2. [ ] Concevoir une RPC transactionnelle et idempotente pour membership + fiche apprenant.
-3. [ ] Ajouter des tests Deno ciblés des trois Edge Functions (JWT absent/invalide, rôle interdit, mauvais employeur, doublon, échec partiel).
-4. [ ] Restreindre CORS aux origines autorisées.
-5. [ ] Obtenir un environnement de recette isolé : projet Supabase distinct ou environnement de test provisionné par une offre compatible.
-6. [ ] Déployer les migrations et fonctions uniquement sur cet environnement.
-7. [ ] Effectuer la recette navigateur et e-mail.
-8. [ ] Faire examiner les Security Advisors et les privilèges avant toute décision de mise en production.
+1. [ ] Ajouter une RPC privée/privilégiée et transactionnelle pour rattacher membership + fiche apprenant.
+2. [ ] Rendre le flux d'invitation idempotent et supprimer les suppressions Auth/membership non sûres.
+3. [ ] Ajouter les tests de concurrence avec deux connexions indépendantes.
+4. [ ] Ajouter les tests Deno des Edge Functions (JWT absent/invalide, rôle interdit, mauvais employeur, doublon, reprise).
+5. [ ] Restreindre CORS aux origines autorisées.
+6. [ ] Obtenir un environnement de recette isolé (projet distinct ou environnement de test).
+7. [ ] Déployer migrations et fonctions uniquement sur cet environnement.
+8. [ ] Effectuer la recette navigateur et e-mail.
+9. [ ] Examiner les Security Advisors et privilèges avant toute décision de mise en production.
 
-## 6. Décision
+## 7. Décision
 
-**La PR #5 reste en brouillon.** Les validations automatisées sont vertes, mais les points SEC-01 à SEC-05 doivent être traités ou explicitement acceptés après tests avant fusion et déploiement.
-
-La production doit rester inchangée pendant ces travaux.
+**La PR #5 reste en brouillon.** SEC-01 et SEC-02 sont des prérequis de correction avant recette. Aucun merge, aucune migration ni aucun déploiement de production ne doit être effectué à ce stade.
