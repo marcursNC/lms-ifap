@@ -79,7 +79,7 @@ Pour chaque cas :
 - Build Next.js et bundle Cloudflare : réussis (run 46618400149).
 - Tests SQL d'inscription autonome : réussis (run 46618400135).
 - Playwright public : les tests de la page de connexion ont réussi sur la preview Cloudflare (run 46618400308).
-- La validation multi-employeurs (run 46618400200) a validé les tests de sécurité, migrations, branding et concurrence ; le build intégré est encore en cours de vérification.
+- Validation multi-employeurs (run 46618400200) : réussie, y compris les tests de sécurité des redirections, migrations, branding, concurrence et build Next.js.
 - Aucun test d'authentification réelle, d'e-mail SMTP ou d'isolation navigateur A/B n'est déclaré réussi à ce stade.
 - Aucun déploiement sur Supabase ou Cloudflare de production.
 
