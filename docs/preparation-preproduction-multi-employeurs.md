@@ -140,3 +140,36 @@ Un test d'isolation doit prouver que le serveur et la base refusent l'accès ; l
 - La preview Cloudflare sert aux contrôles publics ; elle ne constitue pas à elle seule un environnement de recette authentifiée.
 - Le projet Supabase de staging, les boîtes e-mail de test et les comptes fictifs ne sont pas encore disponibles/confirmés.
 - Aucun déploiement de migration multi-employeurs, d'Edge Function, de configuration Auth/SMTP ou d'application sur la production n'est autorisé ou réalisé dans le cadre de cette préparation.
+## 10. Projet Supabase de préproduction créé — 1er décembre 2026
+
+Le projet dédié a été créé dans l'organisation habituelle `marcursNC's Org`.
+
+| Paramètre | Valeur |
+|---|---|
+| Projet | `LMS-IFAP-STAGING` |
+| Project Ref | `fmlhyymjkswthzokotkm` |
+| Région | `ap-southeast-2` (Sydney) |
+| PostgreSQL | 17.12 |
+| Statut à la vérification | `ACTIVE_HEALTHY` |
+| Coût de création retourné par Supabase | 0 USD/mois |
+
+Le projet de production `LMS-IFAP` conserve le Project Ref `yzrzcidecfojywfvnvtr`. Il n'a pas été modifié.
+
+### État initial constaté
+
+- L'historique des migrations du staging est vide (aucune migration appliquée).
+- L'historique du projet de production contient 41 migrations au moment du contrôle.
+- Le staging est donc une base neuve et ne doit pas recevoir aveuglément un `supabase db push`.
+- Les instructions de bootstrap doivent être établies à partir de l'ensemble des migrations du dépôt, des opérations historiques hors migration et des stubs Supabase utilisés par la CI.
+- Aucune donnée, identité, pièce jointe ou donnée personnelle de production n'a été copiée.
+- Aucun secret, clé API ou mot de passe n'est consigné dans ce document.
+
+### Prochaine étape technique
+
+1. Inventorier toutes les migrations de la branche d'intégration et leurs dépendances.
+2. Reconstituer un bootstrap reproductible pour une base Supabase neuve, en tenant compte des objets historiques hors migration.
+3. Rejouer ce bootstrap sur PostgreSQL jetable et vérifier schéma, extensions, privilèges, RLS et Storage.
+4. Faire contrôler le plan avant toute application SQL distante sur `LMS-IFAP-STAGING`.
+5. Configurer ensuite Auth, SMTP sandbox, Edge Functions et variables Cloudflare propres au staging.
+
+**Garde-fou :** ne pas exécuter de migration sur le projet de production. Ne pas appliquer de migration distante au staging tant que le bootstrap n'a pas été validé sur une base jetable.
