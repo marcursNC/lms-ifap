@@ -1,4 +1,8 @@
-import { assertEquals } from 'jsr:@std/assert@1'
+function assertEquals(actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`Expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`)
+  }
+}
 import { corsForRequest, configuredOrigins } from './cors.ts'
 
 const env = (values: Record<string, string>) => ({ get: (name: string) => values[name] })
