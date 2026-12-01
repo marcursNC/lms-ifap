@@ -228,3 +228,18 @@ Comparaison effectuée par version de migration (et non par libellé, qui peut d
 Le contrôle Supabase avec le seuil « critical » ne remonte aucune alerte critique. Les avertissements de sécurité et de performance listés en section 11 restent à examiner avant ouverture de la recette ; « aucune alerte critique » ne signifie pas que la revue de sécurité est terminée.
 
 **Note de mise à jour documentaire :** la section 9 décrit l'état initial du runbook avant création du projet. Les sections 10 à 12 font foi pour l'état réel après bootstrap.
+
+## 13. Tests fonctionnels SQL sur le vrai staging — 1er décembre 2026
+
+Des tests complémentaires ont été exécutés directement sur `LMS-IFAP-STAGING`, dans des transactions terminées par `ROLLBACK`. Ils utilisent des identifiants et adresses fictifs temporaires.
+
+| Scénario | Résultat observé |
+|---|---|
+| Isolation RLS administrateur A | 1 organisation visible, 1 membre visible, 0 membre de B visible |
+| Isolation RLS administrateur B | 1 organisation visible, 1 membre visible, 0 membre de A visible |
+| Inscription autonome + approbation RH | Demande approuvée, 1 fiche agent active, 1 membership apprenant, 1 agent |
+| Provisionnement d'un employeur + premier administrateur | 1 espace actif, 1 branding, 1 membership org_admin, marqueur d'attribution initiale renseigné |
+
+Contrôle après rollback : 0 organisation de test, 0 fiche agent de test et 0 compte Auth de test conservés.
+
+Ces contrôles valident le comportement SQL/RLS du projet réel. Ils ne remplacent pas les tests HTTP des Edge Functions, les parcours navigateur authentifiés ni la vérification des e-mails.
