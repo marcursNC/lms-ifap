@@ -2,9 +2,10 @@ export type EnvReader = { get(name: string): string | undefined }
 
 function parseOrigin(value: string): string | null {
   try {
-    const url = new URL(value.trim())
+    const normalized = value.trim().replace(/\/$/, '')
+    const url = new URL(normalized)
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) return null
-    if (url.origin !== value.trim().replace(/\\/$/, '')) return null
+    if (url.origin !== normalized) return null
     return url.origin
   } catch {
     return null
