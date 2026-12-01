@@ -156,3 +156,15 @@ Le flux `manage-organization-member` ne supprime désormais plus le compte Auth 
 - Commits : migration initiale `13f0e3356a141fe519342734f007849233bce686`, durcissement idempotence `8f2a109f335a4065bcc8c717ce05c719dd9c2953`, Edge Function `b94782787d461fed3413df7820191b3a04ef5bf2`, tests idempotence `d5a6e3f4bea39d069f37e9fd5ae10a35368e0e6d`.
 - **Non vérifié à ce stade :** exécution réelle de la suite SQL sur PostgreSQL jetable, test simultané avec deux connexions, tests Deno, build, SMTP, navigateur et CI sur ces commits.
 - Aucun déploiement Supabase ou Cloudflare ; aucune modification de production.
+
+
+## 10. Résultat CI et correction du 1er décembre 2026
+
+Le premier passage de validation après ajout de la RPC a confirmé :
+- **Succès** du build Next.js et du bundle Cloudflare Worker (run 46562838665).
+- **Succès** des tests SQL d'inscription autonome (run 46562838670).
+- **Échec** de la validation multi-employeurs (run 46562838663), non pas dans la migration RPC ni dans le typage Deno, mais sur une erreur de syntaxe SQL dans les nouveaux contrôles de `supabase/tests/branding.sql` : délimiteurs dollar-quoted mal formés (`$select ...$` au lieu de `$$select ...$$`).
+
+Correction appliquée dans le commit `b1a1dc5e22986e7b1733813bc6a5df01ae91142b` : restauration des délimiteurs PostgreSQL `$$...$$`. Trois workflows ont été relancés sur ce commit : validation multi-employeurs run 46563284141, build Next.js run 46563284129, tests SQL inscription run 46563284099. Ils sont en cours au moment de cette mise à jour ; aucun résultat final n'est anticipé.
+
+Aucune migration ni Edge Function n'a été déployée sur Supabase de production ; aucune modification de production Cloudflare n'a été demandée.
