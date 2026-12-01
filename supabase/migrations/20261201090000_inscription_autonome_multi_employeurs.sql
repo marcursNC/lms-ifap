@@ -113,6 +113,10 @@ begin
     raise exception 'Cette demande n''est plus en attente';
   end if;
 
+  -- Même verrou utilisateur que le provisionnement administrateur :
+  -- une approbation RH ne peut pas concurrencer une invitation vers un autre employeur.
+  perform pg_advisory_xact_lock(hashtextextended('member-user:' || r.user_id::text, 0));
+
   if exists (
     select 1 from public.learners
     where user_id = r.user_id and ended_on is null
@@ -229,6 +233,9 @@ begin
   if v_email_confirmed_at is null then
     raise exception 'Veuillez d’abord confirmer votre adresse e-mail';
   end if;
+
+  -- Sérialise la vérification d'affiliation avec les invitations administratives.
+  perform pg_advisory_xact_lock(hashtextextended('member-user:' || v_user::text, 0));
 
   select registration_requires_approval into v_requires_approval
   from public.organizations
