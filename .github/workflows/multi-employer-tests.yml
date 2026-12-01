@@ -11,6 +11,8 @@ on:
       - 'package.json'
       - 'wrangler.jsonc'
       - 'tests/tenant-path.test.mjs'
+      - 'tests/server-security.test.mjs'
+      - 'lib/safe-path.mjs'
       - '.github/workflows/multi-employer-tests.yml'
 
 jobs:
@@ -50,8 +52,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Test tenant URL helper
-        run: node --test tests/tenant-path.test.mjs
+      - name: Test tenant URL and redirect security helpers
+        run: node --test tests/tenant-path.test.mjs tests/server-security.test.mjs
 
       - name: Install PostgreSQL client
         run: |
