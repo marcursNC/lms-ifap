@@ -138,3 +138,39 @@ La phase 2 est validée lorsque :
 - Ne pas importer de données personnelles réelles dans le staging.
 - Ne jamais consigner de mot de passe, jeton ou secret dans GitHub ou Obsidian.
 - Toute migration ou correction doit être versionnée, testée sur staging et documentée.
+
+
+## 7. Contrôle complémentaire de configuration locale — 2 décembre 2026
+
+Une inspection directe de `.env.example` a révélé que `NEXT_PUBLIC_SUPABASE_URL` pointait par défaut vers le projet de production (`yzrzcidecfojywfvnvtr`). Ce défaut pouvait conduire un développeur à lancer des essais locaux contre la production par inadvertance.
+
+Correction appliquée sur la branche d'intégration uniquement :
+- remplacement de l'URL de production par un placeholder `YOUR_STAGING_PROJECT_REF` ;
+- indication explicite du projet staging attendu (`fmlhyymjkswthzokotkm`) ;
+- remplacement de la clé publique par un placeholder de staging ;
+- suppression de la déclaration en double de `SUPABASE_SERVICE_ROLE_KEY` ;
+- maintien des secrets côté serveur et hors dépôt.
+
+Cette modification ne change aucune variable Cloudflare, aucun secret Supabase et aucun réglage de production. Elle ne configure pas automatiquement l'environnement : les valeurs staging doivent être injectées dans l'environnement local ou le Worker de préproduction par les canaux sécurisés.
+
+## 8. État opérationnel confirmé — 2 décembre 2026
+
+Le contrôle via l'API Supabase confirme :
+- projet `LMS-IFAP-STAGING` : `ACTIVE_HEALTHY`, PostgreSQL 17.12, région `ap-southeast-2` ;
+- 31 tables publiques recensées, toutes avec RLS activé ;
+- 2 organisations de démonstration et 2 espaces/brandings initiaux ;
+- aucune Edge Function déployée à ce stade.
+
+Les captures TinyFish montrent que le domaine `supabase.com` est bien capturé (13 cookies) et que le tableau de bord affiche les projets de l'organisation. Le statut de capture n'est pas une preuve de connexion réutilisable par l'automatisation.
+
+La tentative de vérification navigateur TinyFish n'a pas démarré, le solde du wallet étant négatif (`-0,36 USD`). Aucun crédit n'a été ajouté et aucune tentative payante supplémentaire n'a été lancée.
+
+### Prochaine séquence sûre
+
+1. Vérifier les paramètres Auth et les URL de redirection dans le dashboard du seul projet staging.
+2. Déterminer les origines exactes de la preview Cloudflare et renseigner les secrets CORS staging.
+3. Déployer les trois Edge Functions uniquement après validation des secrets et de leurs dépendances.
+4. Configurer un SMTP de test, puis réaliser les invitations avec des adresses fictives.
+5. Exécuter les tests Playwright authentifiés et la matrice d'isolation A/B.
+
+**Garde-fou :** aucune modification de production, aucune fusion de la PR #5, aucun déploiement Edge Functions tant que la configuration CORS staging n'est pas prête.
