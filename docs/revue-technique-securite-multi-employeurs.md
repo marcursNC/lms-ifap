@@ -184,7 +184,7 @@ Le second run de validation (46563284141) a révélé que la première correctio
 - `manage-organization-member` utilise cette RPC ; les écritures membership + fiche apprenant sont dans une transaction SQL unique.
 - Le flux `invite-initial-org-admin` ne supprime plus le compte Auth après un échec d'attribution concurrente. Aucun des deux flux d'invitation ne doit supprimer un compte Auth en compensation d'une erreur métier.
 - Les tests SQL couvrent le nominal, la liaison agent/fiche, les privilèges et la répétition idempotente. Un script dédié `supabase/tests/provision-concurrency.sh` utilise deux connexions PostgreSQL indépendantes : la première garde la transaction ouverte pendant que la seconde attend le verrou ; le résultat attendu est exactement un membership, une période apprenant active et un agent lié.
-- Le test de concurrence est intégré au workflow multi-employeurs après la reconstruction de la base jetable. Son résultat reste à confirmer dans le run courant.
+- Le test de concurrence est intégré au workflow multi-employeurs après la reconstruction de la base jetable. Il couvre deux invitations administratives simultanées dans le même employeur (idempotence) et une invitation administrative concurrente avec une inscription autonome vers un autre employeur (refus de la seconde affiliation). Résultat : succès dans le run 46584306417.
 
 ### SEC-03 — CORS
 
@@ -198,7 +198,10 @@ Le second run de validation (46563284141) a révélé que la première correctio
 
 - Run 46583742289 : typage Deno, tests CORS Deno et helper tenant réussis ; tests SQL de branding exécutés mais échec de 8 assertions sur des délimiteurs nommés mal formés dans le fichier de test.
 - Correction ciblée des huit délimiteurs ouvrants `$q$$select` vers `$q$select` dans le commit `08ef2a528720f9bb55c006a300ff24c3b735b473`. Les délimiteurs PostgreSQL du fichier ont été recomptés : `$f$` = 4, `$$` = 76, `$q$` = 16, tous en nombre pair.
-- Le run de validation du commit `08ef2a5` est le run 46583921218 ; il doit encore confirmer les tests SQL, le test de concurrence et le build intégré. Les runs séparés build et inscription doivent également être vérifiés avant de déclarer la branche validée.
+- Validation multi-employeurs run 46584306417 : **succès** — typage Deno, tests CORS, helper tenant, migrations PostgreSQL 17, tests RLS/Storage/roles, concurrence même employeur + concurrence inter-employeurs, build Next.js intégré.
+- Build séparé run 46584306407 : **succès** — build Next.js et bundle Cloudflare Workers.
+- Tests SQL inscription run 46584306434 : **succès**.
+- Ces trois résultats concernent le commit de branche `cedc5f26808433fcc1ffd62dac8b5bc90bd3de04`. Ils valident les suites automatisées, pas la recette SMTP ni la recette navigateur.
 
 ### Limites inchangées
 
