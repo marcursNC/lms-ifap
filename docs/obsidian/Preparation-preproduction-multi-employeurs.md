@@ -173,3 +173,45 @@ Le projet de production `LMS-IFAP` conserve le Project Ref `yzrzcidecfojywfvnvtr
 5. Configurer ensuite Auth, SMTP sandbox, Edge Functions et variables Cloudflare propres au staging.
 
 **Garde-fou :** ne pas exécuter de migration sur le projet de production. Ne pas appliquer de migration distante au staging tant que le bootstrap n'a pas été validé sur une base jetable.
+
+## 11. Bootstrap de la base de préproduction — 1er décembre 2026
+
+Le bootstrap a été appliqué avec succès au projet `LMS-IFAP-STAGING` (`fmlhyymjkswthzokotkm`). Les 51 fichiers de migration présents sur la branche `integration/multi-employer-platform` ont été appliqués séquentiellement, dans l'ordre de leurs versions, y compris le rattrapage historique `20261125000000`.
+
+La table `supabase_migrations.schema_migrations` a ensuite été vérifiée : 51 entrées, 51 versions alignées sur les préfixes de fichiers, aucun nom inattendu. Cela préserve la correspondance entre le dépôt et l'historique du projet pour les opérations ultérieures.
+
+### Contrôles après application
+
+| Contrôle | Résultat |
+|---|---:|
+| Migrations appliquées | 51 / 51 |
+| Tables du schéma public | 31 |
+| Tables publiques sans RLS | 0 |
+| Politiques RLS publiques | 60 |
+| Vues publiques | 5 |
+| Buckets attendus présents | 5 / 5 |
+| Organisations initiales | 2 |
+| Contrôles Supabase security/performance/health disponibles | complets |
+
+Les deux organisations présentes sont les enregistrements de démonstration créés par la migration initiale. Aucune donnée personnelle de production n'a été copiée.
+
+### Alertes Supabase à traiter avant la recette fonctionnelle
+
+Le linter Supabase signale des avertissements, sans constat critique dans le contrôle effectué :
+
+- une fonction publique `verify_attestation(uuid)` en `SECURITY DEFINER`, prévue pour la vérification publique par jeton ; vérifier que son retour reste strictement minimal ;
+- plusieurs RPC publiques en `SECURITY DEFINER` accessibles aux utilisateurs authentifiés : contrôler individuellement les vérifications d'identité, d'appartenance et de périmètre ;
+- six politiques RLS qui réévaluent des fonctions Auth par ligne ; optimisation possible avec `(select auth.uid())` ;
+- quatre paires d'index redondants et plusieurs politiques permissives multiples ; à examiner sans supprimer d'index ni modifier les droits à l'aveugle.
+
+Ces avertissements sont consignés comme éléments de revue ; aucune correction opportuniste n'a été appliquée à la base de staging.
+
+### État de la recette
+
+- Le rejeu complet des migrations est couvert par le workflow PostgreSQL 17 de la branche ; les tests SQL multi-employeurs/branding ont été validés dans ce workflow.
+- Le test d'inscription autonome dispose d'un workflow SQL dédié.
+- Les tests fonctionnels authentifiés sur le vrai projet Supabase de staging restent à réaliser avec des comptes fictifs.
+- Les paramètres Auth, callbacks, SMTP sandbox, Edge Functions et variables Cloudflare de staging ne sont pas encore configurés.
+- Aucun déploiement, migration ou réglage de production n'a été effectué.
+
+**Prochaine étape :** configurer le périmètre Auth/e-mail de préproduction, déployer les trois Edge Functions sur le seul projet staging avec CORS restreint, puis créer les comptes de recette et exécuter les parcours authentifiés.
