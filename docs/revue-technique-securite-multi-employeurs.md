@@ -168,3 +168,8 @@ Le premier passage de validation après ajout de la RPC a confirmé :
 Correction appliquée dans le commit `b1a1dc5e22986e7b1733813bc6a5df01ae91142b` : restauration des délimiteurs PostgreSQL `$$...$$`. Trois workflows ont été relancés sur ce commit : validation multi-employeurs run 46563284141, build Next.js run 46563284129, tests SQL inscription run 46563284099. Ils sont en cours au moment de cette mise à jour ; aucun résultat final n'est anticipé.
 
 Aucune migration ni Edge Function n'a été déployée sur Supabase de production ; aucune modification de production Cloudflare n'a été demandée.
+
+
+### Rectification complémentaire des délimiteurs SQL
+
+Le second run de validation (46563284141) a révélé que la première correction automatisée avait également touché les délimiteurs dollar-quoted déjà présents dans le fichier de tests, en les transformant en `$$$...$$$`. Cette anomalie a été corrigée globalement dans le commit `00d72e6e041b373de882998f4b6c49be28013db2` en restaurant les délimiteurs PostgreSQL `$$...$$`. Le run 46563284141 reste donc en échec sur le fichier antérieur au dernier correctif ; le nouveau commit doit encore être validé par un run frais.
