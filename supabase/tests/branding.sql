@@ -219,23 +219,19 @@ select t.chk('provisionnement atomique : RPC inaccessible à authenticated','sys
 select t.chk('provisionnement atomique : RPC inaccessible à anon','systeme',
  $select 1 where has_function_privilege('anon','public.provision_organization_member(uuid,uuid,public.member_role,text,text,text)','EXECUTE')$,'0');
 set local role service_role;
-do $
-begin
-  begin
-    perform public.provision_organization_member(
-      '10000000-0000-0000-0000-000000000002',
-      'a0000000-0000-0000-0000-000000000009',
-      'learner'::public.member_role,
-      'provision.test@example.test',
-      'Provision',
-      'Test'
-    );
-    raise exception 'Un provisionnement en doublon doit être refusé';
-  exception when unique_violation then
-    null;
-  end;
-end $;
+select public.provision_organization_member(
+ '10000000-0000-0000-0000-000000000002',
+ 'a0000000-0000-0000-0000-000000000009',
+ 'learner'::public.member_role,
+ 'provision.test@example.test',
+ 'Provision',
+ 'Test'
+);
 reset role;
+select t.chk('provisionnement atomique : reprise idempotente sans doublon','systeme',
+ $$select 1 where
+   (select count(*) from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009') = 1
+   and (select count(*) from public.learners where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009' and ended_on is null) = 1$$,'1');
 
 -- Contrôle de la configuration du bucket public réservé aux médias de marque.
 select t.chk('bucket branding présent et public','systeme',
