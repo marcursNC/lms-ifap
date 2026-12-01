@@ -286,3 +286,41 @@ Une fois les deux secrets ajoutés dans Supabase Dashboard > Edge Functions > Se
 8. Vérifier les journaux Edge et les e-mails de test.
 
 **État à cette date :** revue statique terminée ; secrets à configurer manuellement ; aucune Edge Function déployée ; aucun changement en production.
+
+
+## 11. Déploiement des Edge Functions en staging — 2 décembre 2026
+
+L'utilisateur a confirmé la présence des deux secrets applicatifs dans Supabase Edge Function Secrets :
+- `LMS_PUBLIC_URL`
+- `LMS_ALLOWED_ORIGINS`
+
+La capture confirme les noms et l'enregistrement des deux secrets ; leurs valeurs étant masquées, elles n'ont pas pu être relues. Le déploiement a été effectué sur le seul projet staging `fmlhyymjkswthzokotkm`.
+
+Trois fonctions ont été déployées depuis la branche d'intégration, avec le fichier partagé `_shared/cors.ts` inclus dans chaque bundle :
+
+| Fonction | Version | État | Vérification JWT |
+|---|---:|---|---|
+| `invite-initial-org-admin` | 1 | ACTIVE | Activée |
+| `manage-organization-member` | 1 | ACTIVE | Activée |
+| `list-organization-members` | 1 | ACTIVE | Activée |
+
+La liste des fonctions a été relue immédiatement après déploiement via l'API Supabase : les trois fonctions apparaissent bien en état `ACTIVE`, avec `verify_jwt=true`.
+
+### Ce qui est confirmé et ce qui reste à tester
+
+**Confirmé :**
+- les trois bundles ont été acceptés et déployés ;
+- les trois fonctions sont présentes dans le projet staging ;
+- la vérification JWT au niveau de la passerelle est activée ;
+- le code conserve également sa propre validation du Bearer token et des droits métier.
+
+**Non encore testé :**
+- appel HTTP OPTIONS depuis l'origine autorisée et depuis une origine interdite ;
+- appels POST avec token absent, invalide et valide ;
+- séparation réelle des droits employeur A/B par les endpoints ;
+- envoi effectif et réception des invitations e-mail ;
+- parcours complet d'approbation et de rattachement.
+
+Le déploiement n'est donc pas assimilé à une recette fonctionnelle réussie. Aucun utilisateur réel n'a été invité et aucune donnée personnelle réelle n'a été créée.
+
+**Garde-fous maintenus :** projet staging uniquement ; aucune modification de production ; PR #5 non fusionnée.
