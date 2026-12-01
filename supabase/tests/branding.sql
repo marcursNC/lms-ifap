@@ -62,9 +62,9 @@ end $f$;
 
 -- Accès public aux métadonnées des espaces actifs.
 select t.chk('visiteur : espace actif visible','anonyme',
-  $$select 1 from public.organization_sites where slug='t-employeur-a'$$,'1');
+  $$$select 1 from public.organization_sites where slug='t-employeur-a'$$$,'1');
 select t.chk('visiteur : branding actif visible','anonyme',
-  $$select 1 from public.organization_branding where display_name='T Employeur A'$$,'1');
+  $$$select 1 from public.organization_branding where display_name='T Employeur A'$$$,'1');
 
 -- Le rôle org_admin peut modifier l'identité visuelle de son organisation.
 select t.chk('admin A : branding de A modifiable','a_admin',
@@ -76,32 +76,32 @@ select t.chk('apprenant A : branding interdit','a_learner',
 
 -- Diagnostic des droits de la plateforme avant la modification du slug.
 select t.chk('admin IFAP : rôle plateforme actif','ifap_admin',
-  $q$select 1 where auth.uid()='a0000000-0000-0000-0000-000000000001'::uuid$q$,'1');
+  $q$$select 1 where auth.uid()='a0000000-0000-0000-0000-000000000001'::uuid$$q$,'1');
 select t.chk('admin IFAP : appartenance plateforme active','ifap_admin',
-  $q$select 1 from public.organization_members where user_id=auth.uid() and role='platform_admin' and is_active$q$,'1');
+  $q$$select 1 from public.organization_members where user_id=auth.uid() and role='platform_admin' and is_active$$q$,'1');
 select t.chk('admin IFAP : lit sa configuration URL','ifap_admin',
-  $q$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001'$q$,'1');
+  $q$$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001'$$q$,'1');
 
 -- Seule la plateforme peut modifier les slugs et l'activation.
 select t.chk('admin A : slug non modifiable','a_admin',
-  $q$select public.update_organization_site('10000000-0000-0000-0000-000000000002','nouveau-slug',null)$q$,'refus');
+  $q$$select public.update_organization_site('10000000-0000-0000-0000-000000000002','nouveau-slug',null)$$q$,'refus');
 -- Cette mutation doit survivre au contrôle ; elle est donc exécutée hors de t.chk (qui annule ses sous-transactions).
 select set_config('test.uid','a0000000-0000-0000-0000-000000000001',true);
 set local role authenticated;
 select public.update_organization_site('10000000-0000-0000-0000-000000000001','t-ifap-modifie',null);
 reset role;
 select t.chk('slug du portail modifié','systeme',
-  $q$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$q$,'1');
+  $q$$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$$q$,'1');
 select t.chk('slug organisation synchronisé','systeme',
-  $q$select 1 from public.organizations where id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$q$,'1');
+  $q$$select 1 from public.organizations where id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$$q$,'1');
 
 -- Un espace désactivé ne doit plus exposer ses métadonnées au public.
 update public.organization_sites set is_active=false
 where organization_id='10000000-0000-0000-0000-000000000003';
 select t.chk('visiteur : espace inactif invisible','anonyme',
-  $$select 1 from public.organization_sites where slug='t-employeur-b'$$,'0');
+  $$$select 1 from public.organization_sites where slug='t-employeur-b'$$$,'0');
 select t.chk('visiteur : branding inactif invisible','anonyme',
-  $$select 1 from public.organization_branding where display_name='T Employeur B'$$,'0');
+  $$$select 1 from public.organization_branding where display_name='T Employeur B'$$$,'0');
 
 -- Les fichiers sont strictement cloisonnés par dossier d'organisation.
 insert into storage.objects(bucket_id,name) values
@@ -114,7 +114,7 @@ select t.chk('admin A : téléverse dans B interdit','a_admin',
 select t.chk('apprenant A : téléversement interdit','a_learner',
   $$insert into storage.objects(bucket_id,name) values ('organization-branding','10000000-0000-0000-0000-000000000002/intrusion.png')$$,'refus');
 select t.chk('admin B : ne lit pas les fichiers de A','b_admin',
-  $$select 1 from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$$,'0');
+  $$$select 1 from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$$$,'0');
 select t.chk('admin A : supprime son fichier','a_admin',
   $$delete from storage.objects where bucket_id='organization-branding' and name='10000000-0000-0000-0000-000000000002/test-logo.png'$$,'ok');
 
@@ -126,13 +126,13 @@ set local role authenticated;
 select public.provision_organization('T Employeur provisionné','collectivite','t-employeur-provisionne','T Provisionné') as provisioned_org_id \gset
 reset role;
 select t.chk('admin organisation : provisionnement interdit','a_admin',
-  $$select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$$,'refus');
+  $$$select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$$$,'refus');
 select t.chk('provisionnement : espace URL initialisé','ifap_admin',
-  $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$q$,'1');
+  $q$$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$$q$,'1');
 select t.chk('provisionnement : slug unique synchronisé','ifap_admin',
-  $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and o.slug=s.slug$q$,'1');
+  $q$$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and o.slug=s.slug$$q$,'1');
 select t.chk('provisionnement : branding initialisé','ifap_admin',
-  $$select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$$,'1');
+  $$$select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$$$,'1');
 
 -- Désignation atomique du premier administrateur via le rôle technique service_role.
 set local role service_role;
@@ -143,32 +143,32 @@ select public.assign_initial_organization_admin(
 reset role;
 
 select t.chk('premier administrateur : rôle org_admin attribué','ifap_admin',
-  $$select 1 from public.organization_members m join public.organizations o on o.id=m.organization_id where o.name='T Employeur provisionné' and m.user_id='a0000000-0000-0000-0000-000000000005' and m.role='org_admin'$$,'1');
+  $$$select 1 from public.organization_members m join public.organizations o on o.id=m.organization_id where o.name='T Employeur provisionné' and m.user_id='a0000000-0000-0000-0000-000000000005' and m.role='org_admin'$$$,'1');
 select t.chk('service role : accès aux tables nécessaires','systeme',
-  $$select 1 where has_table_privilege('service_role','public.organization_sites','SELECT') and has_table_privilege('service_role','public.organization_sites','UPDATE') and has_table_privilege('service_role','public.organization_members','SELECT') and has_table_privilege('service_role','public.organization_members','INSERT') and has_table_privilege('service_role','public.organization_members','UPDATE')$$,'1');
+  $$$select 1 where has_table_privilege('service_role','public.organization_sites','SELECT') and has_table_privilege('service_role','public.organization_sites','UPDATE') and has_table_privilege('service_role','public.organization_members','SELECT') and has_table_privilege('service_role','public.organization_members','INSERT') and has_table_privilege('service_role','public.organization_members','UPDATE')$$$,'1');
 select t.chk('rôle anon : fonction technique non exécutable','systeme',
-  $$select 1 where has_function_privilege('anon','public.assign_initial_organization_admin(uuid,uuid)','EXECUTE')$$,'0');
+  $$$select 1 where has_function_privilege('anon','public.assign_initial_organization_admin(uuid,uuid)','EXECUTE')$$$,'0');
 select t.chk('rôle authenticated : fonction technique non exécutable','systeme',
-  $$select 1 where has_function_privilege('authenticated','public.assign_initial_organization_admin(uuid,uuid)','EXECUTE')$$,'0');
+  $$$select 1 where has_function_privilege('authenticated','public.assign_initial_organization_admin(uuid,uuid)','EXECUTE')$$$,'0');
 select t.chk('premier administrateur : marqueur posé','ifap_admin',
-  $$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where o.name='T Employeur provisionné' and s.initial_admin_assigned_at is not null$$,'1');
+  $$$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where o.name='T Employeur provisionné' and s.initial_admin_assigned_at is not null$$$,'1');
 select t.chk('second administrateur initial : refusé','service_role',
-  $$select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$$,'refus');
+  $$$select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$$$,'refus');
 select t.chk('administrateur plateforme connecté : appel direct refusé','ifap_admin',
-  $$select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$$,'refus');
+  $$$select public.assign_initial_organization_admin((select id from public.organizations where name='T Employeur provisionné'),'a0000000-0000-0000-0000-000000000006')$$$,'refus');
 
 
 -- Gestion des membres : rôles contrôlés, suspension locale et protection du dernier admin.
 select t.chk('admin A : peut promouvoir un apprenant en formateur','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'trainer'::public.member_role)$$,'ok');
+  $$$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'trainer'::public.member_role)$$$,'ok');
 select t.chk('admin A : peut réattribuer le rôle apprenant','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'learner'::public.member_role)$$,'ok');
+  $$$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'learner'::public.member_role)$$$,'ok');
 select t.chk('admin A : ne peut pas attribuer platform_admin','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'platform_admin'::public.member_role)$$,'refus');
+  $$$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000003' and organization_id='10000000-0000-0000-0000-000000000002'),'platform_admin'::public.member_role)$$$,'refus');
 select t.chk('admin A : ne peut pas gérer un membre de B','a_admin',
-  $$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000004' and organization_id='10000000-0000-0000-0000-000000000003'),'trainer'::public.member_role)$$,'refus');
+  $$$select public.set_organization_member_role((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000004' and organization_id='10000000-0000-0000-0000-000000000003'),'trainer'::public.member_role)$$$,'refus');
 select t.chk('admin A : ne peut pas suspendre le dernier admin de A','a_admin',
-  $$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000002' and organization_id='10000000-0000-0000-0000-000000000002'),false)$$,'refus');
+  $$$select public.set_organization_member_active((select id from public.organization_members where user_id='a0000000-0000-0000-0000-000000000002' and organization_id='10000000-0000-0000-0000-000000000002'),false)$$$,'refus');
 select set_config('test.uid','a0000000-0000-0000-0000-000000000002',true);
 set local role authenticated;
 select public.set_organization_member_active(
@@ -177,13 +177,13 @@ select public.set_organization_member_active(
 );
 reset role;
 select t.chk('service : suspension du membre enregistrée','systeme',
-  $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000003' and not is_active$$,'1');
+  $$$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000003' and not is_active$$$,'1');
 select t.chk('service : fiche apprenant liée au compte','systeme',
-  $$select 1 from public.learners where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000003'$$,'1');
+  $$$select 1 from public.learners where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000003'$$$,'1');
 select t.chk('membre suspendu : ne détient plus de droit dans A','a_learner',
-  $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id=auth.uid()$$,'0');
+  $$$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id=auth.uid()$$$,'0');
 select t.chk('membre suspendu : affiliation déclarée inactive','a_learner',
-  $$select 1 from public.my_affiliations() where organization_id='10000000-0000-0000-0000-000000000002' and not is_active$$,'1');
+  $$$select 1 from public.my_affiliations() where organization_id='10000000-0000-0000-0000-000000000002' and not is_active$$$,'1');
 select set_config('test.uid','a0000000-0000-0000-0000-000000000002',true);
 set local role authenticated;
 select public.set_organization_member_active(
@@ -192,7 +192,7 @@ select public.set_organization_member_active(
 );
 reset role;
 select t.chk('membre réactivé : droits restaurés dans A','a_learner',
-  $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id=auth.uid()$$,'1');
+  $$$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id=auth.uid()$$$,'1');
 select t.chk('plateforme : impossible de supprimer le dernier platform_admin','ifap_admin',
   $$delete from public.organization_members where organization_id='10000000-0000-0000-0000-000000000001' and user_id='a0000000-0000-0000-0000-000000000001'$$,'refus');
 
@@ -211,13 +211,13 @@ select public.provision_organization_member(
 );
 reset role;
 select t.chk('provisionnement atomique : membership créée','systeme',
- $select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009' and role='learner' and is_active$,'1');
+ $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009' and role='learner' and is_active$$,'1');
 select t.chk('provisionnement atomique : fiche apprenant liée','systeme',
- $select 1 from public.learners l join public.agents a on a.id=l.agent_id and a.user_id=l.user_id where l.organization_id='10000000-0000-0000-0000-000000000002' and l.user_id='a0000000-0000-0000-0000-000000000009' and l.ended_on is null$,'1');
+ $$select 1 from public.learners l join public.agents a on a.id=l.agent_id and a.user_id=l.user_id where l.organization_id='10000000-0000-0000-0000-000000000002' and l.user_id='a0000000-0000-0000-0000-000000000009' and l.ended_on is null$$,'1');
 select t.chk('provisionnement atomique : RPC inaccessible à authenticated','systeme',
- $select 1 where has_function_privilege('authenticated','public.provision_organization_member(uuid,uuid,public.member_role,text,text,text)','EXECUTE')$,'0');
+ $$select 1 where has_function_privilege('authenticated','public.provision_organization_member(uuid,uuid,public.member_role,text,text,text)','EXECUTE')$$,'0');
 select t.chk('provisionnement atomique : RPC inaccessible à anon','systeme',
- $select 1 where has_function_privilege('anon','public.provision_organization_member(uuid,uuid,public.member_role,text,text,text)','EXECUTE')$,'0');
+ $$select 1 where has_function_privilege('anon','public.provision_organization_member(uuid,uuid,public.member_role,text,text,text)','EXECUTE')$$,'0');
 set local role service_role;
 select public.provision_organization_member(
  '10000000-0000-0000-0000-000000000002',
@@ -229,13 +229,13 @@ select public.provision_organization_member(
 );
 reset role;
 select t.chk('provisionnement atomique : reprise idempotente sans doublon','systeme',
- $$select 1 where
+ $$$select 1 where
    (select count(*) from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009') = 1
-   and (select count(*) from public.learners where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009' and ended_on is null) = 1$$,'1');
+   and (select count(*) from public.learners where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009' and ended_on is null) = 1$$$,'1');
 
 -- Contrôle de la configuration du bucket public réservé aux médias de marque.
 select t.chk('bucket branding présent et public','systeme',
-  $$select 1 from storage.buckets where id='organization-branding' and public and file_size_limit=3145728$$,'1');
+  $$$select 1 from storage.buckets where id='organization-branding' and public and file_size_limit=3145728$$$,'1');
 
 \o
 select n, case when ok then 'OK ' else 'ECHEC' end as resultat, nom, left(detail,100) detail
