@@ -76,24 +76,24 @@ select t.chk('apprenant A : branding interdit','a_learner',
 
 -- Diagnostic des droits de la plateforme avant la modification du slug.
 select t.chk('admin IFAP : rôle plateforme actif','ifap_admin',
-  $q$$select 1 where auth.uid()='a0000000-0000-0000-0000-000000000001'::uuid$$q$,'1');
+  $q$select 1 where auth.uid()='a0000000-0000-0000-0000-000000000001'::uuid$q$,'1');
 select t.chk('admin IFAP : appartenance plateforme active','ifap_admin',
-  $q$$select 1 from public.organization_members where user_id=auth.uid() and role='platform_admin' and is_active$$q$,'1');
+  $q$select 1 from public.organization_members where user_id=auth.uid() and role='platform_admin' and is_active$q$,'1');
 select t.chk('admin IFAP : lit sa configuration URL','ifap_admin',
-  $q$$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001'$$q$,'1');
+  $q$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001'$q$,'1');
 
 -- Seule la plateforme peut modifier les slugs et l'activation.
 select t.chk('admin A : slug non modifiable','a_admin',
-  $q$$select public.update_organization_site('10000000-0000-0000-0000-000000000002','nouveau-slug',null)$$q$,'refus');
+  $q$select public.update_organization_site('10000000-0000-0000-0000-000000000002','nouveau-slug',null)$q$,'refus');
 -- Cette mutation doit survivre au contrôle ; elle est donc exécutée hors de t.chk (qui annule ses sous-transactions).
 select set_config('test.uid','a0000000-0000-0000-0000-000000000001',true);
 set local role authenticated;
 select public.update_organization_site('10000000-0000-0000-0000-000000000001','t-ifap-modifie',null);
 reset role;
 select t.chk('slug du portail modifié','systeme',
-  $q$$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$$q$,'1');
+  $q$select 1 from public.organization_sites where organization_id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$q$,'1');
 select t.chk('slug organisation synchronisé','systeme',
-  $q$$select 1 from public.organizations where id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$$q$,'1');
+  $q$select 1 from public.organizations where id='10000000-0000-0000-0000-000000000001' and slug='t-ifap-modifie'$q$,'1');
 
 -- Un espace désactivé ne doit plus exposer ses métadonnées au public.
 update public.organization_sites set is_active=false
@@ -128,9 +128,9 @@ reset role;
 select t.chk('admin organisation : provisionnement interdit','a_admin',
   $select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$,'refus');
 select t.chk('provisionnement : espace URL initialisé','ifap_admin',
-  $q$$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$$q$,'1');
+  $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$q$,'1');
 select t.chk('provisionnement : slug unique synchronisé','ifap_admin',
-  $q$$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and o.slug=s.slug$$q$,'1');
+  $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and o.slug=s.slug$q$,'1');
 select t.chk('provisionnement : branding initialisé','ifap_admin',
   $select 1 from public.organization_branding b join public.organization_sites s on s.organization_id=b.organization_id where s.slug='t-employeur-provisionne' and b.display_name='T Provisionné'$,'1');
 
