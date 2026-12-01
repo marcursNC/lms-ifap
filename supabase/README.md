@@ -67,6 +67,19 @@ La branche `integration/multi-employer-platform` réunit les travaux de marque b
 
 Ces fonctions vérifient le JWT réel et les appartenances actives côté serveur. La clé service-role reste exclusivement dans l'environnement Edge Function. Les invitations utilisent le callback tenant-aware `/espace/<slug>/auth/callback`.
 
+#### Configuration CORS des Edge Functions
+
+Les trois fonctions utilisent désormais le helper partagé `functions/_shared/cors.ts` :
+
+- `LMS_PUBLIC_URL` : origine canonique de la LMS, sans chemin (par exemple `https://lms.exemple.nc`). Elle doit être définie dans l'environnement de chacune des trois fonctions.
+- `LMS_ALLOWED_ORIGINS` : liste facultative d'origines supplémentaires séparées par des virgules, pour les domaines de recette ou les futurs domaines personnalisés d'employeurs.
+- Les origines sont comparées exactement après normalisation ; aucune origine générique `*` n'est renvoyée.
+- Les pré-vols `OPTIONS` sont traités ; les réponses portent `Vary: Origin`. Une origine non autorisée reçoit un refus HTTP 403.
+- Les appels serveur-à-serveur sans en-tête `Origin` restent possibles, sans ouvrir CORS.
+- Les portails actuels en `/espace/<slug>` partagent la même origine : aucun domaine distinct par employeur n'est requis.
+
+Tests Deno du helper : `deno test supabase/functions/_shared/cors_test.ts`. Les variables d'environnement devront être configurées avant le déploiement des Edge Functions ; aucune configuration Supabase de production n'a été modifiée.
+
 ### Validation automatisée
 
 Le workflow `.github/workflows/multi-employer-tests.yml` vérifie :
