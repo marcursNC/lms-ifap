@@ -75,8 +75,11 @@ Pour chaque cas :
 
 - Tests automatisés PostgreSQL 17, RLS, rôles, inscription autonome et concurrence : validés sur la branche.
 - Tests Deno et CORS : validés.
-- Build Next.js et bundle Cloudflare : validés sur le commit `b155a96a83707f9675efe9c7d03765852124e8c0` (run 46593057857). Validation multi-employeurs (run 46593057996) et tests SQL inscription (run 46593057829) également réussis.
-- Playwright public : les deux tests de la page de connexion ont réussi sur la preview de branche (run 46592941739 et réexécution 46593057816).
+- Tests de routage tenant et sécurité des redirections après connexion : intégrés à la CI ; étape dédiée réussie dans le run 46618400200.
+- Build Next.js et bundle Cloudflare : réussis (run 46618400149).
+- Tests SQL d'inscription autonome : réussis (run 46618400135).
+- Playwright public : les tests de la page de connexion ont réussi sur la preview Cloudflare (run 46618400308).
+- La validation multi-employeurs (run 46618400200) a validé les tests de sécurité, migrations, branding et concurrence ; le build intégré est encore en cours de vérification.
 - Aucun test d'authentification réelle, d'e-mail SMTP ou d'isolation navigateur A/B n'est déclaré réussi à ce stade.
 - Aucun déploiement sur Supabase ou Cloudflare de production.
 
