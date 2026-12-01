@@ -131,3 +131,14 @@ La concurrence doit être testée avec deux connexions PostgreSQL indépendantes
 ## 7. Décision
 
 **La PR #5 reste en brouillon.** SEC-01 et SEC-02 sont des prérequis de correction avant recette. Aucun merge, aucune migration ni aucun déploiement de production ne doit être effectué à ce stade.
+
+
+## 8. Correctif conservatoire appliqué sur la branche
+
+Commit `07ab5c1fb3bb25495c587e103fa0825f2f887f68` — `fix(auth): avoid deleting accounts during concurrent member invites`.
+
+Le flux `manage-organization-member` ne supprime désormais plus le compte Auth lorsqu'une étape métier ultérieure échoue. Il conserve le compte pour permettre une reprise administrative, au lieu de risquer de supprimer le compte qu'une requête concurrente vient de rattacher.
+
+**Portée exacte :** c'est une mitigation conservatoire de SEC-01, pas la correction transactionnelle complète. La membership et la fiche apprenant restent écrites en plusieurs appels ; le doublon concurrent peut encore produire un retour d'erreur pour l'une des requêtes. La RPC atomique et les tests de concurrence restent à faire.
+
+**Vérification effectuée :** relecture du fichier sur la branche ; aucune occurrence de `deleteUser(...)` ne subsiste dans cette Edge Function et le commentaire de protection est présent. Le connecteur GitHub n'a retourné aucun workflow pour ce commit ; le correctif n'est donc pas déclaré validé par CI.
