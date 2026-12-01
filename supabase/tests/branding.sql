@@ -196,6 +196,47 @@ select t.chk('membre réactivé : droits restaurés dans A','a_learner',
 select t.chk('plateforme : impossible de supprimer le dernier platform_admin','ifap_admin',
   $$delete from public.organization_members where organization_id='10000000-0000-0000-0000-000000000001' and user_id='a0000000-0000-0000-0000-000000000001'$$,'refus');
 
+-- Provisionnement membre transactionnel : compte Auth, affiliation et membership cohérents.
+insert into auth.users(id,email,email_confirmed_at) values
+ ('a0000000-0000-0000-0000-000000000009','provision.test@example.test',now())
+on conflict (id) do nothing;
+set local role service_role;
+select public.provision_organization_member(
+ '10000000-0000-0000-0000-000000000002',
+ 'a0000000-0000-0000-0000-000000000009',
+ 'learner'::public.member_role,
+ 'provision.test@example.test',
+ 'Provision',
+ 'Test'
+);
+reset role;
+select t.chk('provisionnement atomique : membership créée','systeme',
+ $select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002' and user_id='a0000000-0000-0000-0000-000000000009' and role='learner' and is_active$,'1');
+select t.chk('provisionnement atomique : fiche apprenant liée','systeme',
+ $select 1 from public.learners l join public.agents a on a.id=l.agent_id and a.user_id=l.user_id where l.organization_id='10000000-0000-0000-0000-000000000002' and l.user_id='a0000000-0000-0000-0000-000000000009' and l.ended_on is null$,'1');
+select t.chk('provisionnement atomique : RPC inaccessible à authenticated','systeme',
+ $select 1 where has_function_privilege('authenticated','public.provision_organization_member(uuid,uuid,public.member_role,text,text,text)','EXECUTE')$,'0');
+select t.chk('provisionnement atomique : RPC inaccessible à anon','systeme',
+ $select 1 where has_function_privilege('anon','public.provision_organization_member(uuid,uuid,public.member_role,text,text,text)','EXECUTE')$,'0');
+set local role service_role;
+do $
+begin
+  begin
+    perform public.provision_organization_member(
+      '10000000-0000-0000-0000-000000000002',
+      'a0000000-0000-0000-0000-000000000009',
+      'learner'::public.member_role,
+      'provision.test@example.test',
+      'Provision',
+      'Test'
+    );
+    raise exception 'Un provisionnement en doublon doit être refusé';
+  exception when unique_violation then
+    null;
+  end;
+end $;
+reset role;
+
 -- Contrôle de la configuration du bucket public réservé aux médias de marque.
 select t.chk('bucket branding présent et public','systeme',
   $$select 1 from storage.buckets where id='organization-branding' and public and file_size_limit=3145728$$,'1');
