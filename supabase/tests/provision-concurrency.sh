@@ -2,10 +2,10 @@
 set -euo pipefail
 
 DB="test_branding"
-export PGHOST="\${PGHOST:-127.0.0.1}"
-export PGPORT="\${PGPORT:-5432}"
-export PGUSER="\${PGUSER:-postgres}"
-export PGPASSWORD="\${PGPASSWORD:-postgres}"
+export PGHOST="${PGHOST:-127.0.0.1}"
+export PGPORT="${PGPORT:-5432}"
+export PGUSER="${PGUSER:-postgres}"
+export PGPASSWORD="${PGPASSWORD:-postgres}"
 
 ORG_ID="20000000-0000-0000-0000-000000000001"
 USER_ID="b0000000-0000-0000-0000-000000000001"
