@@ -42,6 +42,9 @@ jobs:
       - name: Type-check employer admin Edge Function
         run: deno check --node-modules-dir=auto supabase/functions/invite-initial-org-admin/index.ts supabase/functions/manage-organization-member/index.ts supabase/functions/list-organization-members/index.ts
 
+      - name: Test Edge Function CORS allowlist
+        run: deno test supabase/functions/_shared/cors_test.ts
+
       - name: Configure Node.js
         uses: actions/setup-node@v4
         with:
