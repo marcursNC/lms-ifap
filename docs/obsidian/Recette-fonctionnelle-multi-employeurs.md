@@ -75,7 +75,7 @@ Pour chaque cas :
 
 - Tests automatisés PostgreSQL 17, RLS, rôles, inscription autonome et concurrence : validés sur la branche.
 - Tests Deno et CORS : validés.
-- Build Next.js et bundle Cloudflare : validés sur les commits précédents ; le build du dernier ajout Playwright est en cours de vérification.
+- Build Next.js et bundle Cloudflare : validés sur le commit `b155a96a83707f9675efe9c7d03765852124e8c0` (run 46593057857). Validation multi-employeurs (run 46593057996) et tests SQL inscription (run 46593057829) également réussis.
 - Playwright public : les deux tests de la page de connexion ont réussi sur la preview de branche (run 46592941739 et réexécution 46593057816).
 - Aucun test d'authentification réelle, d'e-mail SMTP ou d'isolation navigateur A/B n'est déclaré réussi à ce stade.
 - Aucun déploiement sur Supabase ou Cloudflare de production.
