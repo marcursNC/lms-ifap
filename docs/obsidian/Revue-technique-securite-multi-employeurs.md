@@ -78,3 +78,31 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 
 
 - Le run de validation suivant a révélé une seconde anomalie de quoting introduite par la correction précédente (délimiteurs `$$$` au lieu de `$$`). Restaurée dans le commit `00d72e6e041b373de882998f4b6c49be28013db2`. Le run en échec correspond à l'ancien commit ; validation fraîche encore attendue.
+
+
+
+## État des correctifs — 1er décembre 2026
+
+### SEC-01 / SEC-02 — provisionnement transactionnel
+- [x] RPC `public.provision_organization_member(...)` transactionnelle, verrou org/compte, idempotence, exécution réservée à `service_role`.
+- [x] `manage-organization-member` utilise la RPC ; membership et fiche apprenant sont créées dans la même transaction.
+- [x] `invite-initial-org-admin` ne supprime plus un compte Auth si l'attribution concurrente échoue.
+- [x] Tests SQL du nominal, de la cohérence agent/fiche, des privilèges et de la reprise idempotente.
+- [x] Script de concurrence à deux sessions indépendantes ajouté : `supabase/tests/provision-concurrency.sh`.
+- [ ] Résultat du test de concurrence à confirmer dans le run 46583921218.
+
+### SEC-03 — CORS
+- [x] Helper partagé `supabase/functions/_shared/cors.ts` : allowlist exacte issue de `LMS_PUBLIC_URL` et de `LMS_ALLOWED_ORIGINS`.
+- [x] OPTIONS, `Vary: Origin`, refus 403 des origines non autorisées, aucune origine `*`.
+- [x] Appels sans Origin compatibles serveur-à-serveur.
+- [x] Tests Deno réussis dans le run 46583742289.
+- [ ] Configurer `LMS_PUBLIC_URL` (et si besoin `LMS_ALLOWED_ORIGINS`) avant déploiement des trois Edge Functions.
+
+### CI et reste à faire
+- Le run 46583742289 a réussi le typage Deno, les tests CORS et le helper tenant, mais la suite SQL a révélé huit assertions contenant un délimiteur ouvrant nommé mal formé.
+- Correction ciblée dans le commit `08ef2a528720f9bb55c006a300ff24c3b735b473`. Le run 46583921218 doit encore valider les tests SQL, le test de concurrence et le build intégré.
+- [ ] Recette navigateur Playwright multi-employeurs.
+- [ ] Recette SMTP : invitations, confirmations, renvois et callbacks tenant-aware.
+- [ ] Revue Security Advisors en environnement isolé.
+
+**Sécurité de production :** aucune migration de ce lot appliquée, aucune Edge Function déployée et aucune configuration Auth/SMTP modifiée. PR #5 reste en brouillon.
