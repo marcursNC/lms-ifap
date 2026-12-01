@@ -112,5 +112,5 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 - [x] Playwright ajouté au projet : `playwright.config.mjs`, `tests/e2e/public-login.spec.mjs`, script `pnpm run test:e2e`.
 - [x] Workflow `.github/workflows/playwright-preview.yml` : attend le portail Cloudflare de la branche puis vérifie la page publique de connexion sans identifiants ni modification de données.
 - [x] Première exécution run 46592941739 : succès (installation Chromium et deux tests de connexion publique).
-- [ ] Réexécution sur le dernier commit `b155a96a83707f9675efe9c7d03765852124e8c0` : run 46593057816 en cours à la dernière vérification.
+- [ ] Réexécution sur le commit `b155a96a83707f9675efe9c7d03765852124e8c0` : run 46593057816 **succès**.
 - Limite : cette recette n'exerce pas encore l'authentification réelle, les invitations e-mail ni l'isolation A/B des espaces authentifiés.
