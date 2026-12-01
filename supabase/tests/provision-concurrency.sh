@@ -9,16 +9,23 @@ export PGPASSWORD="${PGPASSWORD:-postgres}"
 
 ORG_ID="20000000-0000-0000-0000-000000000001"
 USER_ID="b0000000-0000-0000-0000-000000000001"
+ORG_B_ID="20000000-0000-0000-0000-000000000002"
+CROSS_USER_ID="b0000000-0000-0000-0000-000000000002"
 EMAIL="concurrency.provision@example.test"
 FIRST_LOG="$(mktemp)"
 SECOND_LOG="$(mktemp)"
-trap 'rm -f "$FIRST_LOG" "$SECOND_LOG"' EXIT
+CROSS_FIRST_LOG="$(mktemp)"
+CROSS_SECOND_LOG="$(mktemp)"
+trap 'rm -f "$FIRST_LOG" "$SECOND_LOG" "$CROSS_FIRST_LOG" "$CROSS_SECOND_LOG"' EXIT
 
 psql -v ON_ERROR_STOP=1 -d "$DB" <<SQL
 insert into public.organizations(id, name, kind)
-values ('$ORG_ID', 'T Provision Concurrence', 'collectivite');
+values ('$ORG_ID', 'T Provision Concurrence A', 'collectivite');
+insert into public.organizations(id, name, kind)
+values ('$ORG_B_ID', 'T Provision Concurrence B', 'collectivite');
 insert into auth.users(id, email, email_confirmed_at)
-values ('$USER_ID', '$EMAIL', now())
+values ('$USER_ID', '$EMAIL', now()),
+       ('$CROSS_USER_ID', 'cross.provision@example.test', now())
 on conflict (id) do nothing;
 SQL
 
@@ -83,5 +90,75 @@ if [[ "$COUNTS" != "1:1:1" ]]; then
   cat "$FIRST_LOG" "$SECOND_LOG"
   exit 1
 fi
+
+
+# Vérifier aussi deux employeurs différents pour le même compte neuf :
+# la première transaction gagne ; la seconde attend le verrou utilisateur puis est refusée.
+CROSS_EMAIL="cross.provision@example.test"
+CROSS_CALL_A="select public.provision_organization_member(
+  '$ORG_ID', '$CROSS_USER_ID', 'learner'::public.member_role,
+  '$CROSS_EMAIL', 'Cross', 'Tenant'
+);"
+CROSS_CALL_B="select public.provision_organization_member(
+  '$ORG_B_ID', '$CROSS_USER_ID', 'learner'::public.member_role,
+  '$CROSS_EMAIL', 'Cross', 'Tenant'
+);"
+
+{
+  printf '%s\n' "begin;" "set local role service_role;" "$CROSS_CALL_A" '\echo CROSS_RPC_DONE' "select pg_sleep(3);" "commit;"
+} | psql -q -v ON_ERROR_STOP=1 -d "$DB" >"$CROSS_FIRST_LOG" 2>&1 &
+CROSS_FIRST_PID=$!
+
+for _ in $(seq 1 100); do
+  if grep -q 'CROSS_RPC_DONE' "$CROSS_FIRST_LOG"; then break; fi
+  if ! kill -0 "$CROSS_FIRST_PID" 2>/dev/null; then
+    cat "$CROSS_FIRST_LOG"
+    wait "$CROSS_FIRST_PID" || true
+    echo "La première session inter-employeurs s'est terminée trop tôt." >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+if ! grep -q 'CROSS_RPC_DONE' "$CROSS_FIRST_LOG"; then
+  cat "$CROSS_FIRST_LOG"
+  echo "Délai dépassé en attendant la première RPC inter-employeurs." >&2
+  exit 1
+fi
+
+if psql -q -v ON_ERROR_STOP=1 -d "$DB" \
+  -c "begin; set local role service_role; $CROSS_CALL_B commit;" >"$CROSS_SECOND_LOG" 2>&1; then
+  wait "$CROSS_FIRST_PID" || true
+  echo "ÉCHEC — deux employeurs ont accepté simultanément le même agent." >&2
+  cat "$CROSS_FIRST_LOG" "$CROSS_SECOND_LOG"
+  exit 1
+fi
+wait "$CROSS_FIRST_PID" || {
+  cat "$CROSS_FIRST_LOG"
+  exit 1
+}
+if ! grep -qi 'affiliation active' "$CROSS_SECOND_LOG"; then
+  echo "La seconde affiliation a échoué pour une raison inattendue." >&2
+  cat "$CROSS_SECOND_LOG"
+  exit 1
+fi
+
+CROSS_COUNTS="$(psql -Atq -v ON_ERROR_STOP=1 -d "$DB" -c "
+select
+  (select count(*) from public.organization_members
+   where organization_id in ('$ORG_ID', '$ORG_B_ID') and user_id='$CROSS_USER_ID' and role='learner' and is_active)
+  || ':' ||
+  (select count(*) from public.learners
+   where user_id='$CROSS_USER_ID' and ended_on is null)
+  || ':' ||
+  (select count(distinct agent_id) from public.learners
+   where user_id='$CROSS_USER_ID' and ended_on is null);
+")"
+if [[ "$CROSS_COUNTS" != "1:1:1" ]]; then
+  echo "Résultat inattendu après les appels inter-employeurs : $CROSS_COUNTS (attendu 1:1:1)." >&2
+  cat "$CROSS_FIRST_LOG" "$CROSS_SECOND_LOG"
+  exit 1
+fi
+
+echo "OK — le même compte ne peut pas obtenir deux affiliations actives via deux employeurs concurrents."
 
 echo "OK — deux sessions concurrentes, un membership, une période apprenant et un agent partagé."
