@@ -100,7 +100,7 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 
 ### CI et reste à faire
 - Le run 46583742289 a réussi le typage Deno, les tests CORS et le helper tenant, mais la suite SQL a révélé huit assertions contenant un délimiteur ouvrant nommé mal formé.
-- Correction ciblée dans le commit `08ef2a528720f9bb55c006a300ff24c3b735b473`. Le run 46583921218 doit encore valider les tests SQL, le test de concurrence et le build intégré.
+- Correction ciblée dans le commit `08ef2a528720f9bb55c006a300ff24c3b735b473`. La validation multi-employeurs run 46584306417, le build séparé run 46584306407 et les tests SQL d'inscription run 46584306434 sont désormais tous réussis sur le commit `cedc5f26808433fcc1ffd62dac8b5bc90bd3de04`.
 - [ ] Recette navigateur Playwright multi-employeurs.
 - [ ] Recette SMTP : invitations, confirmations, renvois et callbacks tenant-aware.
 - [ ] Revue Security Advisors en environnement isolé.
