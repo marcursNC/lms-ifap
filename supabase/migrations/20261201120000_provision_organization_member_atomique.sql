@@ -1,6 +1,7 @@
 -- Provisionnement transactionnel d'un membre d'employeur.
 -- La fonction est réservée à service_role : l'autorisation métier est vérifiée dans l'Edge Function.
--- Le verrou transactionnel évite deux rattachements simultanés du même compte au même employeur.
+-- Le verrou global par compte sérialise aussi les tentatives vers deux employeurs différents.
+-- Le second verrou cible le couple organisation/compte pour rendre l'intention explicite.
 
 create or replace function public.provision_organization_member(
   p_organization_id uuid,
@@ -38,7 +39,8 @@ begin
     raise exception 'Le prénom et le nom sont obligatoires pour un apprenant.' using errcode = '22023';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended(p_organization_id::text || ':' || p_user_id::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('member-user:' || p_user_id::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('member-org:' || p_organization_id::text || ':' || p_user_id::text, 0));
 
   perform 1 from public.organizations o where o.id = p_organization_id for update;
   if not found then
