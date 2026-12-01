@@ -206,3 +206,12 @@ Le second run de validation (46563284141) a révélé que la première correctio
 ### Limites inchangées
 
 Aucun déploiement des Edge Functions, aucune migration multi-employeurs appliquée en production, aucun changement SMTP/Auth ou déploiement applicatif de production. La recette navigateur Playwright et les e-mails réels restent à effectuer sur un environnement de recette. PR #5 conservée en brouillon.
+
+
+## 12. Recette navigateur automatisée — 1er décembre 2026
+
+- Playwright ajouté au projet : `playwright.config.mjs`, `tests/e2e/public-login.spec.mjs` et script `pnpm run test:e2e`.
+- Nouveau workflow `.github/workflows/playwright-preview.yml` : attend la disponibilité du portail Cloudflare de la branche puis vérifie la page publique de connexion sans identifiants ni écriture de données.
+- Première exécution, run 46592941739 : **succès** — Chromium installé, les deux tests de connexion publique ont passé.
+- Réexécution sur le dernier commit `b155a96a83707f9675efe9c7d03765852124e8c0` : run 46593057816 en cours à la dernière vérification.
+- Limite : cette recette publique ne valide pas encore l'authentification réelle, les invitations SMTP, ni l'isolation A/B des espaces authentifiés. Ces scénarios nécessitent un jeu de comptes de test et un environnement de recette.
