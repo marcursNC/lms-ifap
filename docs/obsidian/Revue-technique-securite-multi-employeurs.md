@@ -84,12 +84,12 @@ PR #5 conservée en brouillon. SEC-01 et SEC-02 doivent être corrigés avant la
 ## État des correctifs — 1er décembre 2026
 
 ### SEC-01 / SEC-02 — provisionnement transactionnel
-- [x] RPC `public.provision_organization_member(...)` transactionnelle, verrou org/compte, idempotence, exécution réservée à `service_role`.
+- [x] RPC `public.provision_organization_member(...)` transactionnelle, verrou global par compte partagé avec l'inscription autonome, verrou complémentaire organisation/compte, idempotence, exécution réservée à `service_role`.
 - [x] `manage-organization-member` utilise la RPC ; membership et fiche apprenant sont créées dans la même transaction.
 - [x] `invite-initial-org-admin` ne supprime plus un compte Auth si l'attribution concurrente échoue.
 - [x] Tests SQL du nominal, de la cohérence agent/fiche, des privilèges et de la reprise idempotente.
 - [x] Script de concurrence à deux sessions indépendantes ajouté : `supabase/tests/provision-concurrency.sh`.
-- [ ] Résultat du test de concurrence à confirmer dans le run 46583921218.
+- [x] Tests de concurrence réussis dans le run 46584306417 : deux invitations même employeur idempotentes ; invitation admin + inscription autonome concurrentes entre deux employeurs, avec une seule affiliation active.
 
 ### SEC-03 — CORS
 - [x] Helper partagé `supabase/functions/_shared/cors.ts` : allowlist exacte issue de `LMS_PUBLIC_URL` et de `LMS_ALLOWED_ORIGINS`.
