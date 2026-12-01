@@ -68,6 +68,14 @@ jobs:
           chmod +x supabase/tests/run.sh
           supabase/tests/run.sh branding
 
+      - name: Test concurrent member provisioning
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/provision-concurrency.sh
+
       - name: Install pnpm
         run: |
           corepack enable
