@@ -50,12 +50,12 @@ Le nettoyage des chemins d'erreur peut aussi supprimer une membership par couple
 
 **Correction appliquée sur la branche :**
 - le compte Auth n'est plus supprimé en compensation d'une erreur métier ;
-- migration `20261201120000_provision_organization_member_atomique.sql` : RPC `public.provision_organization_member(...)`, avec verrou `pg_advisory_xact_lock`, contrôle du compte Auth, détection des memberships et affiliations actives, réutilisation d'une fiche RH précréée, création/liaison de la fiche apprenant et insertion de membership dans la même transaction ;
+- migration `20261201120000_provision_organization_member_atomique.sql` : RPC `public.provision_organization_member(...)`, avec verrou `pg_advisory_xact_lock`, contrôle du compte Auth, détection des memberships et affiliations actives, réutilisation d'une fiche RH précréée, création/liaison de la fiche apprenant et insertion de membership dans la même transaction ; une répétition exacte après succès est acceptée sans doublon ;
 - exécution de la RPC réservée à `service_role` ; `PUBLIC`, `anon` et `authenticated` sont révoqués ; `SECURITY DEFINER`, `search_path = ''`, objets qualifiés ;
 - Edge Function modifiée pour remplacer les écritures réseau séparées par cet appel unique ;
 - compte Auth conservé en cas d'échec, pour permettre une reprise.
 
-**Limites restantes :** le verrou rend atomique et sérialisé le provisionnement d'un même couple organisation/compte. La suite SQL ajoutée vérifie le cas nominal, le lien `agents`/`learners`, les privilèges et le refus d'un doublon séquentiel. Elle ne constitue pas un test de concurrence à deux connexions indépendantes. La RPC ne rend pas l'envoi e-mail transactionnel avec PostgreSQL.
+**Limites restantes :** le verrou rend atomique et sérialisé le provisionnement d'un même couple organisation/compte. La suite SQL ajoutée vérifie le cas nominal, le lien `agents`/`learners`, les privilèges et la reprise idempotente sans doublon. Elle ne constitue pas un test de concurrence à deux connexions indépendantes. La RPC ne rend pas l'envoi e-mail transactionnel avec PostgreSQL.
 
 La RPC privilégiée devra être inaccessible à `anon` et `authenticated`, avec `EXECUTE` accordé uniquement à `service_role`, un `search_path = ''` et des noms de tables qualifiés. Revoir les droits effectifs après migration avec les Security Advisors.
 
@@ -153,6 +153,6 @@ Le flux `manage-organization-member` ne supprime désormais plus le compte Auth 
 - Migration : `20261201120000_provision_organization_member_atomique.sql`.
 - Edge Function : `manage-organization-member` appelle désormais la RPC unique après résolution du compte Auth.
 - Tests ajoutés dans `supabase/tests/branding.sql` : provisionnement apprenant, cohérence de l'agent, privilèges et doublon séquentiel.
-- Commits : migration `13f0e3356a141fe519342734f007849233bce686`, Edge Function `b94782787d461fed3413df7820191b3a04ef5bf2`, tests `e231a59247cecf90b2d50b0017830c529c574bd5`.
+- Commits : migration initiale `13f0e3356a141fe519342734f007849233bce686`, durcissement idempotence `8f2a109f335a4065bcc8c717ce05c719dd9c2953`, Edge Function `b94782787d461fed3413df7820191b3a04ef5bf2`, tests idempotence `d5a6e3f4bea39d069f37e9fd5ae10a35368e0e6d`.
 - **Non vérifié à ce stade :** exécution réelle de la suite SQL sur PostgreSQL jetable, test simultané avec deux connexions, tests Deno, build, SMTP, navigateur et CI sur ces commits.
 - Aucun déploiement Supabase ou Cloudflare ; aucune modification de production.
