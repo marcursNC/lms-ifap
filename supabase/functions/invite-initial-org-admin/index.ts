@@ -166,9 +166,8 @@ Deno.serve(async (request: Request) => {
   })
 
   if (assignError) {
-    // Si une course concurrente a gagné, supprimer le compte fraîchement créé
-    // évite de laisser une invitation sans affiliation.
-    if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
+    // Ne jamais supprimer le compte Auth : une requête concurrente peut déjà
+    // l'avoir rattaché. Le compte reste récupérable pour une nouvelle tentative.
     return reply({ error: assignError.message || 'Impossible d’attribuer le rôle administrateur.' }, 409)
   }
 
