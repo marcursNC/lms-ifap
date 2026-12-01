@@ -1,11 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json',
-}
+import { corsForRequest } from '../_shared/cors.ts'
 
 function defaultKeySet(name: string) {
   try {
@@ -16,8 +10,10 @@ function defaultKeySet(name: string) {
   }
 }
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders })
+function json(body: unknown, status = 200, headers = new Headers()) {
+  const responseHeaders = new Headers(headers)
+  responseHeaders.set('Content-Type', 'application/json')
+  return new Response(JSON.stringify(body), { status, headers: responseHeaders })
 }
 
 function isExistingEmail(error: { code?: string; message?: string } | null) {
@@ -40,12 +36,15 @@ async function findUserByEmail(admin: any, email: string) {
 }
 
 Deno.serve(async (request: Request) => {
-  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (request.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405)
+  const cors = corsForRequest(request)
+  const reply = (body: unknown, status = 200) => json(body, status, cors.headers)
+  if (!cors.allowed) return reply({ error: 'Origine non autorisée.' }, 403)
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors.headers })
+  if (request.method !== 'POST') return reply({ error: 'Méthode non autorisée.' }, 405)
 
   const authorization = request.headers.get('Authorization')
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1]
-  if (!token) return json({ error: 'Authentification requise.' }, 401)
+  if (!token) return reply({ error: 'Authentification requise.' }, 401)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || defaultKeySet('SUPABASE_PUBLISHABLE_KEYS')
@@ -53,7 +52,7 @@ Deno.serve(async (request: Request) => {
   const publicAppUrl = Deno.env.get('LMS_PUBLIC_URL')
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey || !publicAppUrl) {
-    return json({ error: 'Configuration serveur incomplète (SUPABASE_URL, publishable/anon key, secret/service-role key, LMS_PUBLIC_URL).' }, 500)
+    return reply({ error: 'Configuration serveur incomplète (SUPABASE_URL, publishable/anon key, secret/service-role key, LMS_PUBLIC_URL).' }, 500)
   }
 
   let appUrl: URL
@@ -62,23 +61,23 @@ Deno.serve(async (request: Request) => {
     if (appUrl.protocol !== 'https:' && appUrl.hostname !== 'localhost') throw new Error('HTTPS requis')
     if (appUrl.pathname !== '/' || appUrl.search || appUrl.hash) throw new Error('LMS_PUBLIC_URL doit être une origine sans chemin')
   } catch {
-    return json({ error: 'LMS_PUBLIC_URL doit être une URL HTTPS valide, sans chemin.' }, 500)
+    return reply({ error: 'LMS_PUBLIC_URL doit être une URL HTTPS valide, sans chemin.' }, 500)
   }
 
   let payload: { organization_id?: string; email?: string }
   try {
     payload = await request.json()
   } catch {
-    return json({ error: 'Corps JSON invalide.' }, 400)
+    return reply({ error: 'Corps JSON invalide.' }, 400)
   }
 
   const organizationId = payload.organization_id?.trim()
   const email = payload.email?.trim().toLowerCase()
   if (!organizationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)) {
-    return json({ error: 'Identifiant d’organisation invalide.' }, 400)
+    return reply({ error: 'Identifiant d’organisation invalide.' }, 400)
   }
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return json({ error: 'Adresse email invalide.' }, 400)
+    return reply({ error: 'Adresse email invalide.' }, 400)
   }
 
   const callerClient = createClient(supabaseUrl, anonKey, {
@@ -86,7 +85,7 @@ Deno.serve(async (request: Request) => {
     global: { headers: { Authorization: `Bearer ${token}` } },
   })
   const { data: callerData, error: callerError } = await callerClient.auth.getUser(token)
-  if (callerError || !callerData.user) return json({ error: 'Session invalide ou expirée.' }, 401)
+  if (callerError || !callerData.user) return reply({ error: 'Session invalide ou expirée.' }, 401)
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -101,8 +100,8 @@ Deno.serve(async (request: Request) => {
     .limit(1)
     .maybeSingle()
 
-  if (platformError) return json({ error: 'Impossible de vérifier les droits de plateforme.' }, 500)
-  if (!platformMembership) return json({ error: 'Opération réservée à l’administration centrale IFAP.' }, 403)
+  if (platformError) return reply({ error: 'Impossible de vérifier les droits de plateforme.' }, 500)
+  if (!platformMembership) return reply({ error: 'Opération réservée à l’administration centrale IFAP.' }, 403)
 
   const { data: site, error: siteError } = await admin
     .from('organization_sites')
@@ -110,9 +109,9 @@ Deno.serve(async (request: Request) => {
     .eq('organization_id', organizationId)
     .maybeSingle()
 
-  if (siteError) return json({ error: 'Impossible de vérifier l’espace employeur.' }, 500)
-  if (!site || !site.is_active) return json({ error: 'Espace employeur introuvable ou inactif.' }, 404)
-  if (site.initial_admin_assigned_at) return json({ error: 'Un administrateur initial a déjà été désigné pour cet espace.' }, 409)
+  if (siteError) return reply({ error: 'Impossible de vérifier l’espace employeur.' }, 500)
+  if (!site || !site.is_active) return reply({ error: 'Espace employeur introuvable ou inactif.' }, 404)
+  if (site.initial_admin_assigned_at) return reply({ error: 'Un administrateur initial a déjà été désigné pour cet espace.' }, 409)
 
   const { data: existingAdmins, error: adminsError } = await admin
     .from('organization_members')
@@ -121,8 +120,8 @@ Deno.serve(async (request: Request) => {
     .eq('role', 'org_admin')
     .limit(1)
 
-  if (adminsError) return json({ error: 'Impossible de vérifier les administrateurs existants.' }, 500)
-  if (existingAdmins?.length) return json({ error: 'Cet espace possède déjà un administrateur. Utilisez la gestion des membres.' }, 409)
+  if (adminsError) return reply({ error: 'Impossible de vérifier les administrateurs existants.' }, 500)
+  if (existingAdmins?.length) return reply({ error: 'Cet espace possède déjà un administrateur. Utilisez la gestion des membres.' }, 409)
 
   const redirectTo = new URL(`/espace/${site.slug}/auth/callback`, appUrl.origin)
   redirectTo.searchParams.set('next', '/')
@@ -141,14 +140,14 @@ Deno.serve(async (request: Request) => {
       invitedUser = await findUserByEmail(admin, email)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      return json({ error: message || 'Impossible de retrouver le compte existant.' }, 500)
+      return reply({ error: message || 'Impossible de retrouver le compte existant.' }, 500)
     }
-    if (!invitedUser) return json({ error: 'Cette adresse existe déjà dans Auth, mais le compte est introuvable via la pagination. Contactez l’administration technique.' }, 409)
+    if (!invitedUser) return reply({ error: 'Cette adresse existe déjà dans Auth, mais le compte est introuvable via la pagination. Contactez l’administration technique.' }, 409)
   } else {
-    return json({ error: inviteError?.message || 'L’invitation email a échoué.' }, 400)
+    return reply({ error: inviteError?.message || 'L’invitation email a échoué.' }, 400)
   }
 
-  if (!invitedUser) return json({ error: 'Le compte Auth n’a pas pu être déterminé.' }, 500)
+  if (!invitedUser) return reply({ error: 'Le compte Auth n’a pas pu être déterminé.' }, 500)
 
   let verificationSent = false
   if (!createdByInvitation && !invitedUser.email_confirmed_at) {
@@ -157,7 +156,7 @@ Deno.serve(async (request: Request) => {
       email,
       options: { emailRedirectTo: redirectTo.toString() },
     })
-    if (resendError) return json({ error: `Le compte existe mais le mail de confirmation n’a pas pu être renvoyé : ${resendError.message}` }, 400)
+    if (resendError) return reply({ error: `Le compte existe mais le mail de confirmation n’a pas pu être renvoyé : ${resendError.message}` }, 400)
     verificationSent = true
   }
 
@@ -170,10 +169,10 @@ Deno.serve(async (request: Request) => {
     // Si une course concurrente a gagné, supprimer le compte fraîchement créé
     // évite de laisser une invitation sans affiliation.
     if (createdByInvitation) await admin.auth.admin.deleteUser(invitedUser.id)
-    return json({ error: assignError.message || 'Impossible d’attribuer le rôle administrateur.' }, 409)
+    return reply({ error: assignError.message || 'Impossible d’attribuer le rôle administrateur.' }, 409)
   }
 
-  return json({
+  return reply({
     success: true,
     email,
     invited: createdByInvitation,
