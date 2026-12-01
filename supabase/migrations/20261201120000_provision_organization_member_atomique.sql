@@ -19,6 +19,7 @@ declare
   v_member public.organization_members%rowtype;
   v_learner public.learners%rowtype;
   v_email text;
+  v_membership_exists boolean := false;
 begin
   if p_organization_id is null or p_user_id is null or p_role is null then
     raise exception 'Organisation, compte et rôle obligatoires.' using errcode = '22023';
@@ -52,7 +53,11 @@ begin
   where m.organization_id = p_organization_id and m.user_id = p_user_id
   for update;
   if found then
-    raise exception 'Ce compte est déjà rattaché à cet employeur.' using errcode = '23505';
+    if v_member.is_active and v_member.role = p_role then
+      v_membership_exists := true;
+    else
+      raise exception 'Ce compte est déjà rattaché à cet employeur avec un autre rôle ou un statut suspendu.' using errcode = '23505';
+    end if;
   end if;
 
   if p_role = 'learner'::public.member_role then
@@ -95,8 +100,10 @@ begin
     end if;
   end if;
 
-  insert into public.organization_members(organization_id, user_id, role, is_active)
-  values (p_organization_id, p_user_id, p_role, true);
+  if not v_membership_exists then
+    insert into public.organization_members(organization_id, user_id, role, is_active)
+    values (p_organization_id, p_user_id, p_role, true);
+  end if;
 end;
 $function$;
 
