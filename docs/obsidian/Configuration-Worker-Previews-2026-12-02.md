@@ -56,11 +56,20 @@ Cloudflare Worker Previews nécessite Wrangler **4.135.0 ou ultérieur**. Le `pa
 - [x] Bloc `previews.vars` ajouté à `wrangler.jsonc`.
 - [x] Commande affichée dans le panneau : `npx wrangler preview`.
 - [x] Activation initiée dans Cloudflare.
-- [ ] Cliquer sur « Enregistrer » si le bandeau non enregistré est toujours présent, puis confirmer l'état persistant.
+- [ ] Confirmer l'enregistrement final dans Cloudflare (une tentative TinyFish de vérification/enregistrement est restée bloquée en navigation ; aucun clic final sur « Enregistrer » n'est confirmé).
 - [ ] Confirmer Wrangler >= 4.135.0 dans le build.
-- [ ] Déclencher/attendre le build de preview de `integration/multi-employer-platform`.
+- [ ] Déclencher/attendre le build de preview de `integration/multi-employer-platform` et identifier l'URL réellement fournie par le nouveau modèle.
 - [ ] Récupérer l'URL de preview générée.
-- [ ] Relancer les tests Playwright des routes publiques et des portails employeurs.
+- [ ] Mettre à jour le workflow Playwright si nécessaire pour cibler l'URL du nouveau modèle, puis relancer les tests.
+
+## Dernier état CI observé (2 décembre 2026)
+
+Sur le commit documentaire `0cd1ce9300a7fe2fb9491eed16bfb39fd3616078` :
+- Validation multi-employeurs : succès.
+- Build Next.js : succès.
+- Tests SQL Supabase : succès.
+- Smoke tests Edge Functions staging : succès.
+- Playwright preview : échec ; les deux tests des routes `/espace/collectivite-demo/login` reçoivent HTTP 503, alors que les deux tests publics généraux passent. Les logs montrent que la preview testée est toujours `https://integration-multi-employer-platform-lms-ifap.marcdelareunion.workers.dev`. Ne pas assouplir les assertions : déterminer d'abord si cette URL correspond encore au nouveau mécanisme de preview et vérifier les bindings/variables injectés.
 - [ ] Vérifier que la preview utilise exclusivement le projet Supabase staging.
 
 ## Prochaine procédure
