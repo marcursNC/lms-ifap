@@ -165,13 +165,13 @@ select t.chk('administrateur plateforme connecté : appel direct refusé','ifap_
 
 -- Lecture des membres : les administrateurs ne voient que leur périmètre employeur.
 select t.chk('admin A : voit les deux membres de A','a_admin',
-  $select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002'$,'2');
+  $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002'$$,'2');
 select t.chk('admin A : ne voit aucun membre de B','a_admin',
-  $select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000003'$,'0');
+  $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000003'$$,'0');
 select t.chk('admin B : ne voit aucun membre de A','b_admin',
-  $select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002'$,'0');
+  $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000002'$$,'0');
 select t.chk('apprenant A : ne voit pas les membres de B','a_learner',
-  $select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000003'$,'0');
+  $$select 1 from public.organization_members where organization_id='10000000-0000-0000-0000-000000000003'$$,'0');
 
 -- Gestion des membres : rôles contrôlés, suspension locale et protection du dernier admin.
 select t.chk('admin A : peut promouvoir un apprenant en formateur','a_admin',
