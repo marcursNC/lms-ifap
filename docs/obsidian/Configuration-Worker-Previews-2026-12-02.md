@@ -2,66 +2,74 @@
 
 ## Objectif
 
-Remplacer l'ancien modèle de preview Cloudflare (qui pouvait réutiliser les paramètres de production) par les **Worker Previews** isolées par branche et pull request, pour tester la branche `integration/multi-employer-platform` sans toucher à la production.
+Basculer les previews Cloudflare vers un environnement isolé par branche/PR, relié au projet Supabase staging, sans toucher à la production.
 
-## Diagnostic confirmé
+## Diagnostic initial
 
-- Worker Cloudflare concerné : `lms-ifap`.
-- Dépôt Workers Builds connecté : `marcursNC/lms-ifap`.
-- Branche de production : `main`.
-- Builds des branches hors production : activés.
-- Ancien modèle de preview encore actif au début de l'intervention.
+- Worker : `lms-ifap`; dépôt : `marcursNC/lms-ifap`.
+- Branche de production : `main`; builds des branches hors production activés.
+- Ancienne commande de version/preview : `npx opennextjs-cloudflare upload`.
 - Commande de build : `npx opennextjs-cloudflare build`.
 - Commande de déploiement : `npx opennextjs-cloudflare deploy`.
-- Ancienne commande de version/preview : `npx opennextjs-cloudflare upload`.
-- La fenêtre Cloudflare précise que le passage aux Worker Previews est irréversible depuis l'interface et remplace la commande de preview par `npx wrangler preview`.
+- L'ancien modèle pouvait réutiliser les paramètres de production.
+- Cloudflare avertit que le passage au nouveau modèle ne permet pas de revenir à l'ancien modèle de preview.
 
-## Variables Preview
+## Variables Preview vérifiées dans Cloudflare
 
-Le profil Cloudflare a été vérifié dans **Paramètres → Variables et secrets → Base des aperçus**. Les deux variables sont présentes :
+Dans Paramètres → Variables et secrets → Base des aperçus, les deux variables sont présentes :
 
-- `NEXT_PUBLIC_SUPABASE_URL` — projet LMS-IFAP-STAGING (`fmlhyymjkswthzokotkm`).
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — clé publishable du même projet.
+- `NEXT_PUBLIC_SUPABASE_URL` — URL du projet LMS-IFAP-STAGING (`fmlhyymjkswthzokotkm`).
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — clé publishable du projet staging.
 
-Aucune valeur de clé n'est reproduite dans cette documentation. La clé publishable est destinée à être utilisée côté client ; ne jamais y substituer une clé `secret` ou `service_role`.
+Les valeurs ne sont pas reproduites ici. Aucune clé `secret` ou `service_role` ne doit être utilisée côté client ou stockée dans Git.
 
-## Modification GitHub
+## Configuration GitHub
 
-Fichier modifié sur la branche `integration/multi-employer-platform` :
+Fichier `wrangler.jsonc` modifié sur `integration/multi-employer-platform` :
 
-- `wrangler.jsonc`
-- Commit : `50bbb08f9164e1f47423a543a4982fcb2cade068`
+- Commit configuration : `50bbb08f9164e1f47423a543a4982fcb2cade068`.
+- Bloc `previews.vars` ajouté avec les deux variables staging.
+- Les paramètres Worker top-level existants sont conservés.
 
-Ajout d'un bloc `previews.vars` contenant l'URL staging et la clé publishable staging. Le bloc `previews` permet à Wrangler de construire une configuration de preview explicite et versionnée.
+Documentation Obsidian initiale ajoutée au commit `b881ec3bfd0ad196f0a01b6655e6559f654ab2ad`.
 
-Le fichier conserve les paramètres top-level existants : nom du Worker, entrée OpenNext, date/flags de compatibilité, observabilité et assets.
+## Activation Cloudflare — état observé
+
+Le 2 décembre 2026, TinyFish a ouvert le panneau de configuration Cloudflare et :
+
+- vérifié que la commande de preview affichée est exactement `npx wrangler preview` ;
+- vérifié que Base des aperçus est présente et que les variables sont configurées ;
+- coché « I have configured my Preview settings » ;
+- cliqué « Activer les aperçus ».
+
+Cloudflare a alors affiché Base des aperçus comme active et la commande `npx wrangler preview`. Cependant, la page affichait encore un bandeau **« Modifications non enregistrées »** et un bouton **« Enregistrer »**. L'enregistrement final n'est donc pas confirmé. Ne pas considérer la bascule comme définitivement enregistrée avant vérification du bouton Enregistrer et de l'état après sauvegarde.
+
+Les paramètres de build observés sont restés inchangés : `npx opennextjs-cloudflare build`, répertoire racine `/`. Aucune modification Production n'a été demandée ni réalisée.
 
 ## Compatibilité Wrangler
 
-La documentation Cloudflare indique que Worker Previews nécessite Wrangler **4.135.0 ou ultérieur**. Le dépôt déclare actuellement `wrangler: latest` dans les dépendances de développement et installe avec pnpm dans le workflow de preview. Vérifier la version effectivement installée dans le build Cloudflare après activation ; si elle est inférieure à 4.135.0, épingler une version compatible.
+Cloudflare Worker Previews nécessite Wrangler **4.135.0 ou ultérieur**. Le `package.json` de la branche déclare `wrangler: latest`, mais cela ne prouve pas quelle version le build Cloudflare installe réellement. Vérifier la version résolue dans le build avant de conclure.
 
-## État au 2 décembre 2026
+## État des travaux
 
-- [x] Variables Preview staging présentes dans Cloudflare Base des aperçus.
-- [x] Configuration `previews.vars` ajoutée à `wrangler.jsonc` sur la branche de développement.
-- [x] Aucun changement de configuration Production.
-- [x] Aucun déploiement de production.
-- [x] PR #5 non fusionnée.
-- [ ] Activation du nouveau modèle Worker Previews dans Cloudflare.
-- [ ] Confirmer que Cloudflare utilise `npx wrangler preview`.
-- [ ] Confirmer la version Wrangler >= 4.135.0.
-- [ ] Déclencher un build de preview de la branche et récupérer son URL.
-- [ ] Relancer Playwright sur les portails employeurs.
-- [ ] Vérifier l'accès au projet Supabase staging et l'absence d'accès aux données production.
+- [x] Variables Preview staging vérifiées dans Cloudflare.
+- [x] Bloc `previews.vars` ajouté à `wrangler.jsonc`.
+- [x] Commande affichée dans le panneau : `npx wrangler preview`.
+- [x] Activation initiée dans Cloudflare.
+- [ ] Cliquer sur « Enregistrer » si le bandeau non enregistré est toujours présent, puis confirmer l'état persistant.
+- [ ] Confirmer Wrangler >= 4.135.0 dans le build.
+- [ ] Déclencher/attendre le build de preview de `integration/multi-employer-platform`.
+- [ ] Récupérer l'URL de preview générée.
+- [ ] Relancer les tests Playwright des routes publiques et des portails employeurs.
+- [ ] Vérifier que la preview utilise exclusivement le projet Supabase staging.
 
-## Procédure de reprise
+## Prochaine procédure
 
-1. Dans Cloudflare → Worker `lms-ifap` → Paramètres → Compilations, ouvrir la fenêtre « Activer les aperçus Worker ».
-2. Vérifier que les variables Preview ont été configurées et que le bloc `previews.vars` est présent dans `wrangler.jsonc`.
-3. Confirmer le champ de commande d'aperçu `npx wrangler preview`.
-4. Cocher « I have configured my Preview settings » puis activer les aperçus uniquement après revue finale.
-5. Attendre le build de la branche `integration/multi-employer-platform`.
-6. Tester l'URL de preview et exécuter les tests Playwright.
+1. Revenir à Cloudflare → Worker `lms-ifap` → Paramètres → Compilations.
+2. Vérifier si « Modifications non enregistrées » est toujours affiché.
+3. Si oui, vérifier une dernière fois la commande `npx wrangler preview` et cliquer « Enregistrer ».
+4. Vérifier la version Wrangler utilisée dans le build Cloudflare.
+5. Laisser le build de la branche se terminer, puis tester son URL et lancer Playwright.
 
 ## Références officielles
 
