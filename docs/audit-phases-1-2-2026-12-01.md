@@ -362,3 +362,19 @@ Le smoke test navigateur n'a créé aucune donnée et n'a appelé aucune fonctio
 Pour les tests HTTP, utiliser un terminal disposant de `curl` ou un environnement de test avec accès réseau. Les requêtes OPTIONS et POST sans Authorization sont non destructives. Les tests avec utilisateur doivent attendre la création de comptes fictifs dédiés. Ne pas utiliser de compte réel et ne jamais placer de clé service-role dans une commande client.
 
 **Aucune modification de production ; PR #5 toujours non fusionnée.**
+
+
+## 13. Résultats du premier smoke test HTTP staging — 2 décembre 2026
+
+Le workflow `Edge Functions staging smoke tests` a exécuté les contrôles suivants sur la fonction staging `list-organization-members` :
+
+- Les 5 tests unitaires CORS passent.
+- Le preflight OPTIONS depuis l'origine Cloudflare autorisée passe (HTTP 204 et en-tête allow-origin attendu).
+- Le preflight OPTIONS depuis `https://example.com` passe le contrôle de rejet (HTTP 403, sans allow-origin).
+- Le POST sans jeton atteint la passerelle Supabase et est rejeté en HTTP 401.
+
+Le job a néanmoins été marqué en échec car le test attendait également l'en-tête CORS sur le POST rejeté. Le contrôle JWT `verify_jwt=true` intercepte cette requête avant le code de la fonction ; l'en-tête CORS personnalisé de la fonction n'est donc pas une attente valide sur cette réponse de passerelle. Le workflow a été corrigé : le POST anonyme vérifie désormais le statut 401, sans exiger cet en-tête.
+
+**À confirmer :** le workflow corrigé doit être rejoué avant de considérer la recette complète comme verte. Les contrôles OPTIONS, eux, sont déjà validés sur le staging réel.
+
+Les tests n'ont créé aucune donnée. La PR #5 reste ouverte et non fusionnée ; aucun changement de production.
