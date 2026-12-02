@@ -10,7 +10,8 @@ insert into t.who values
  ('ifap_admin','a0000000-0000-0000-0000-000000000001'),
  ('a_admin','a0000000-0000-0000-0000-000000000002'),
  ('a_learner','a0000000-0000-0000-0000-000000000003'),
- ('b_admin','a0000000-0000-0000-0000-000000000004');
+ ('b_admin','a0000000-0000-0000-0000-000000000004'),
+ ('ifap_suspendu','a0000000-0000-0000-0000-000000000005');
 
 insert into public.organizations(id,name,kind) values
  ('10000000-0000-0000-0000-000000000001','T IFAP branding','collectivite'),
@@ -22,6 +23,8 @@ insert into public.organization_members(organization_id,user_id,role) values
  ('10000000-0000-0000-0000-000000000002','a0000000-0000-0000-0000-000000000002','org_admin'),
  ('10000000-0000-0000-0000-000000000002','a0000000-0000-0000-0000-000000000003','learner'),
  ('10000000-0000-0000-0000-000000000003','a0000000-0000-0000-0000-000000000004','org_admin');
+insert into public.organization_members(organization_id,user_id,role,is_active) values
+ ('10000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000005','platform_admin',false);
 
 insert into public.organization_sites(organization_id,slug) values
  ('10000000-0000-0000-0000-000000000001','t-ifap-branding'),
@@ -126,7 +129,9 @@ set local role authenticated;
 select public.provision_organization('T Employeur provisionné','collectivite','t-employeur-provisionne','T Provisionné') as provisioned_org_id \gset
 reset role;
 select t.chk('admin organisation : provisionnement interdit','a_admin',
-  $$select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$$,'refus');
+  $select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$,'refus');
+select t.chk('admin IFAP suspendu : provisionnement interdit','ifap_suspendu',
+  $select public.provision_organization('T Provisionnement suspendu','organisme','t-provisionnement-suspendu',null)$,'refus');
 select t.chk('provisionnement : espace URL initialisé','ifap_admin',
   $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$q$,'1');
 select t.chk('provisionnement : slug unique synchronisé','ifap_admin',
