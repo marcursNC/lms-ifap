@@ -378,3 +378,33 @@ Le job a néanmoins été marqué en échec car le test attendait également l'e
 **À confirmer :** le workflow corrigé doit être rejoué avant de considérer la recette complète comme verte. Les contrôles OPTIONS, eux, sont déjà validés sur le staging réel.
 
 Les tests n'ont créé aucune donnée. La PR #5 reste ouverte et non fusionnée ; aucun changement de production.
+
+
+## 14. Contrôle approfondi des droits plateforme et cloisonnement employeurs — 2 décembre 2026
+
+### Anomalie détectée et corrigée
+
+La revue de `public.provision_organization(...)` a révélé que le contrôle vérifiait le rôle `platform_admin` mais ne vérifiait pas explicitement `organization_members.is_active`. Un ancien administrateur de plateforme suspendu ne devait plus pouvoir créer un espace employeur.
+
+Correction appliquée au staging uniquement et ajoutée au dépôt :
+- migration `20261202000719_require_active_platform_admin_for_provisioning.sql` ;
+- le contrôle exige désormais `om.is_active = true` ;
+- test de non-régression ajouté à `supabase/tests/branding.sql` avec un profil fictif dont l'appartenance platform_admin est suspendue.
+
+La migration a été appliquée au projet staging `fmlhyymjkswthzokotkm`. La définition SQL relue dans la base confirme la condition `and om.is_active`.
+
+### Renforcement des tests d'isolation
+
+Ajout de tests dans `supabase/tests/branding.sql` :
+- l'administrateur A voit les deux membres de A ;
+- l'administrateur A ne voit aucun membre de B ;
+- l'administrateur B ne voit aucun membre de A ;
+- un apprenant de A ne voit aucun membre de B.
+
+Ces contrôles sont exécutés dans une base PostgreSQL jetable par GitHub Actions. Aucun compte ni donnée de test n'est créé dans le staging.
+
+### État des validations
+
+Les workflows GitHub ont été relancés sur le commit `51602aba19c465b654272ff0b0ca2a93ffbfd559`. Au moment de cette mise à jour, les résultats de la validation multi-employeurs, du build, des tests d'inscription et du smoke test Playwright sont encore en cours ; ne pas les considérer comme réussis avant leur conclusion.
+
+**Périmètre :** staging uniquement ; PR #5 non fusionnée ; aucune modification de production.
