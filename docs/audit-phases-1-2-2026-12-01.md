@@ -408,3 +408,18 @@ Ces contrôles sont exécutés dans une base PostgreSQL jetable par GitHub Actio
 Les workflows GitHub ont été relancés sur le commit `51602aba19c465b654272ff0b0ca2a93ffbfd559`. Au moment de cette mise à jour, les résultats de la validation multi-employeurs, du build, des tests d'inscription et du smoke test Playwright sont encore en cours ; ne pas les considérer comme réussis avant leur conclusion.
 
 **Périmètre :** staging uniquement ; PR #5 non fusionnée ; aucune modification de production.
+
+
+## 15. Parcours d'accès au portail employeur — tests navigateur ajoutés (2 décembre 2026)
+
+La suite Playwright couvre désormais également le routage du portail employeur, en plus de la connexion publique générale :
+- ouverture de `/espace/collectivite-demo/login` ;
+- présence du formulaire de connexion sur le portail ;
+- conservation de l'URL tenant dans le navigateur après réécriture middleware ;
+- refus d'une redirection externe via le paramètre `next`, depuis le contexte employeur.
+
+Ces tests utilisent le portail de démonstration déjà présent en staging. Ils valident le point d'entrée et le cloisonnement de navigation, mais **ne remplacent pas** un test authentifié complet (création d'employeur, invitation réelle, confirmation email, approbation RH et accès agent).
+
+Le dernier lot de tests sur le commit `56a9d3ee4785f07ecf8ae1dc8d12451b03d7cae7` a obtenu cinq workflows réussis. Les nouveaux tests navigateur sont ajoutés dans un commit ultérieur et attendent leur propre exécution CI.
+
+**Limites opérationnelles restantes :** configuration Auth URL, secrets des Edge Functions, SMTP de test et déploiement des Edge Functions sur le projet staging doivent être vérifiés/configurés avant un test réel des invitations. Aucune modification de production.
