@@ -129,9 +129,9 @@ set local role authenticated;
 select public.provision_organization('T Employeur provisionné','collectivite','t-employeur-provisionne','T Provisionné') as provisioned_org_id \gset
 reset role;
 select t.chk('admin organisation : provisionnement interdit','a_admin',
-  $select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$,'refus');
+  $$select public.provision_organization('T Provisionnement interdit','organisme','t-provisionnement-interdit',null)$$,'refus');
 select t.chk('admin IFAP suspendu : provisionnement interdit','ifap_suspendu',
-  $select public.provision_organization('T Provisionnement suspendu','organisme','t-provisionnement-suspendu',null)$,'refus');
+  $$select public.provision_organization('T Provisionnement suspendu','organisme','t-provisionnement-suspendu',null)$$,'refus');
 select t.chk('provisionnement : espace URL initialisé','ifap_admin',
   $q$select 1 from public.organization_sites s join public.organizations o on o.id=s.organization_id where s.slug='t-employeur-provisionne' and s.is_active and o.name='T Employeur provisionné'$q$,'1');
 select t.chk('provisionnement : slug unique synchronisé','ifap_admin',
