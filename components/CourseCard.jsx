@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from './TenantLink'
 import { CoverImage } from './CourseCover'
 import { formatDuration } from '../lib/course-sheet.mjs'
 

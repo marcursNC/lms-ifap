@@ -1,0 +1,93 @@
+name: LMS multi-employer validation
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'middleware.js'
+      - 'package.json'
+      - 'wrangler.jsonc'
+      - 'tests/tenant-path.test.mjs'
+      - 'tests/server-security.test.mjs'
+      - 'lib/safe-path.mjs'
+      - '.github/workflows/multi-employer-tests.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check employer admin Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/invite-initial-org-admin/index.ts supabase/functions/manage-organization-member/index.ts supabase/functions/list-organization-members/index.ts
+
+      - name: Test Edge Function CORS allowlist
+        run: deno test supabase/functions/_shared/cors_test.ts
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test tenant URL and redirect security helpers
+        run: node --test tests/tenant-path.test.mjs tests/server-security.test.mjs
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run migrations and branding security tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          chmod +x supabase/tests/run.sh
+          supabase/tests/run.sh branding
+
+      - name: Test concurrent member provisioning
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/provision-concurrency.sh
+
+      - name: Install pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10 --activate
+
+      - name: Install LMS dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build Next.js application
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: pnpm run build

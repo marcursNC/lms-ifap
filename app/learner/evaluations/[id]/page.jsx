@@ -1,5 +1,6 @@
 'use client'
-import Link from 'next/link'
+import {tenantPath} from '../../../../lib/tenant-path.mjs'
+import Link from '../../../../components/TenantLink'
 import {useEffect,useState} from 'react'
 import {useParams} from 'next/navigation'
 import Shell from '../../../../components/Shell'
@@ -10,7 +11,7 @@ export default function LearnerEvaluation(){
   const [evaluation,setEvaluation]=useState(null),[questions,setQuestions]=useState([]),[answers,setAnswers]=useState({}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[result,setResult]=useState(null),[busy,setBusy]=useState(false)
 
   useEffect(()=>{(async()=>{
-    const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user){location.href='/login';return}
+    const s=createClient();const {data:{user}}=await s.auth.getUser();if(!user){location.href=tenantPath('/login',window.location.pathname);return}
     const {data:e,error:ee}=await s.from('evaluations').select('id,course_id,title,description,pass_score,is_required,courses(title)').eq('id',id).maybeSingle()
     if(ee||!e){setError('Évaluation introuvable ou inaccessible.');setLoading(false);return}
     const {data:q,error:qe}=await s.from('evaluation_questions').select('id,question_text,question_type,position,points,explanation,evaluation_options(id,option_text,position)').eq('evaluation_id',id).order('position')

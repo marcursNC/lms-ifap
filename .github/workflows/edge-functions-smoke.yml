@@ -1,0 +1,66 @@
+name: Edge Functions staging smoke tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/edge-functions-smoke.yml"
+  workflow_dispatch:
+
+jobs:
+  cors-and-auth-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run CORS unit tests
+        run: deno test supabase/functions/_shared/cors_test.ts
+
+      - name: Check allowed-origin preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://fmlhyymjkswthzokotkm.supabase.co/functions/v1/list-organization-members"
+          ORIGIN="https://integration-multi-employer-platform-lms-ifap.marcdelareunion.workers.dev"
+          STATUS=$(curl -sS -o /tmp/allowed-body -D /tmp/allowed-headers -w "%{http_code}" -X OPTIONS "$URL" \
+            -H "Origin: $ORIGIN" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: authorization,content-type")
+          test "$STATUS" = "204"
+          grep -Fqi "access-control-allow-origin: $ORIGIN" /tmp/allowed-headers
+          grep -Fqi "access-control-allow-methods: POST, OPTIONS" /tmp/allowed-headers
+
+      - name: Check rejected-origin preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://fmlhyymjkswthzokotkm.supabase.co/functions/v1/list-organization-members"
+          STATUS=$(curl -sS -o /tmp/rejected-body -D /tmp/rejected-headers -w "%{http_code}" -X OPTIONS "$URL" \
+            -H "Origin: https://example.com" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: authorization,content-type")
+          test "$STATUS" = "403"
+          if grep -Fqi "access-control-allow-origin:" /tmp/rejected-headers; then
+            echo "Unexpected CORS allow-origin header for a rejected origin"
+            exit 1
+          fi
+
+      - name: Check unauthenticated POST is rejected
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://fmlhyymjkswthzokotkm.supabase.co/functions/v1/list-organization-members"
+          ORIGIN="https://integration-multi-employer-platform-lms-ifap.marcdelareunion.workers.dev"
+          STATUS=$(curl -sS -o /tmp/unauth-body -D /tmp/unauth-headers -w "%{http_code}" -X POST "$URL" \
+            -H "Origin: $ORIGIN" \
+            -H "Content-Type: application/json" \
+            --data '{"organization_id":"00000000-0000-4000-8000-000000000000"}')
+          test "$STATUS" = "401"
+          echo "Unauthenticated POST correctly rejected by Supabase JWT gateway (HTTP 401)."

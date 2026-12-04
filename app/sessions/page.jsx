@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import Link from 'next/link'
+import Link from '../../components/TenantLink'
 import Shell from '../../components/Shell'
 import { createClient } from '../../lib/supabase-browser'
 import { sessionModeLabel } from '../../lib/admin-labels.mjs'

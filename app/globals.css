@@ -289,3 +289,72 @@ form.card{margin-bottom:18px}
 .quick span{font-size:14px;color:var(--muted)}
 
 .notice{background:#E2F6F7;border-left:4px solid #00B2B8;color:#00585C;padding:12px 14px;border-radius:10px}
+
+.registration-foot{margin:20px 0 0;font-size:13px;color:#575756}
+.registration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.registration-card{max-width:560px}
+.registration-list{display:grid;gap:0}
+.registration-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:17px 0;border-bottom:1px solid var(--line)}
+.registration-row:last-child{border-bottom:0}
+.registration-person{display:grid;gap:4px;min-width:0}
+.registration-person span,.registration-person small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:600px){.registration-grid{grid-template-columns:1fr}.registration-row{align-items:flex-start;flex-direction:column}}
+
+.registration-settings-controls{display:grid;grid-template-columns:auto minmax(190px,220px);align-items:center;gap:14px}
+.registration-settings-controls label{display:flex;align-items:center;gap:8px;margin:0}
+.registration-settings-controls label:last-of-type{display:grid;gap:5px}
+.registration-settings-controls input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:700px){.registration-settings-controls{grid-template-columns:1fr;width:100%}}
+
+/* Gestion des agents : recherche, import CSV et édition en ligne */
+.import-panel{margin-bottom:18px}
+.import-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.file-control{display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.file-control input{max-width:260px}
+.learner-filters{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,2fr) minmax(150px,1fr);gap:12px;margin:14px 0 18px}
+.learner-filters label,.inline-edit{display:grid;gap:6px}
+.learner-table-wrap{overflow-x:auto}
+.learner-table-wrap .table{min-width:850px}
+.learner-actions{flex-wrap:wrap;min-width:190px}
+.inline-edit{min-width:190px}
+.inline-edit input{width:100%;min-width:0}
+.import-errors{margin-top:12px;color:var(--danger,#a33)}
+.import-errors li{margin:4px 0}
+@media(max-width:760px){
+ .learner-filters{grid-template-columns:1fr}
+ .import-controls{align-items:flex-start;flex-direction:column}
+ .section-head{align-items:flex-start;gap:12px;flex-wrap:wrap}
+}
+
+.btn.danger{background:#fff1f0;border-color:#b42318;color:#b42318}
+.btn.danger:hover{background:#ffe4e2;border-color:#912018;color:#912018}
+
+
+/* Identité visuelle par employeur */
+.branding-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:20px;align-items:start}
+.branding-form{display:grid;gap:16px}
+.branding-form h2{font-size:18px;margin:7px 0 0}
+.branding-colors{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.branding-colors input[type=color]{width:100%;height:46px;padding:4px;cursor:pointer}
+.branding-drop{min-height:105px;border:2px dashed var(--line);border-radius:13px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--ground);color:var(--muted);font-size:13px}
+.branding-drop .btn{cursor:pointer}
+.branding-logo-preview{max-width:180px;max-height:72px;object-fit:contain}
+.branding-background-preview{width:130px;height:74px;object-fit:cover;border-radius:8px}
+.branding-preview{position:sticky;top:18px}
+.branding-preview-screen{min-height:440px;border-radius:18px;padding:24px;display:grid;place-items:center;background-size:cover;background-position:center}
+.branding-preview-card{width:min(100%,360px);padding:24px;background:#fff;border-radius:16px;box-shadow:0 18px 48px rgba(10,30,48,.2);color:#1F2937}
+.branding-preview-logo{height:65px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;text-align:center}
+.branding-preview-logo img{max-width:180px;max-height:60px;object-fit:contain}
+.branding-preview-card h2{margin:8px 0;font-size:23px;color:#1F2937}
+.branding-preview-card p{font-size:13px;line-height:1.5;color:#64748B;min-height:38px}
+.branding-preview-field{padding:11px;border:1px solid #CBD5E1;border-radius:8px;color:#64748B;font-size:12px;margin-top:10px}
+.branding-preview-button{margin-top:14px;padding:12px;border-radius:8px;color:white;text-align:center;font-weight:800;font-size:13px}
+@media(max-width:900px){.branding-layout{grid-template-columns:1fr}.branding-preview{position:static}}
+@media(max-width:520px){.branding-colors{grid-template-columns:1fr}.branding-preview-screen{min-height:360px;padding:14px}}
+
+/* Couleurs propres à l'espace employeur */
+.shell .rail{background:var(--tenant-primary,#00747A)}
+.shell .wordmark b{color:var(--tenant-secondary,#00585C)}
+.shell .btn:not(.secondary){background:var(--tenant-primary,#00747A);border-color:var(--tenant-primary,#00747A)}
+.shell .btn:not(.secondary):hover{background:var(--tenant-secondary,#00585C);border-color:var(--tenant-secondary,#00585C)}
+.shell .rail-link.current{box-shadow:inset 6px 0 0 var(--tenant-secondary,#00585C)}

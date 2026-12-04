@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import { bearerAuthorized, signatureValid, safeNextPath } from '../lib/server-security.mjs'
+import { loginTarget } from '../lib/safe-path.mjs'
 
 test('sans secret configuré, aucun appel n’est autorisé', () => {
   assert.equal(bearerAuthorized('', ''), false)
@@ -28,4 +29,19 @@ test('redirection après connexion : jamais vers un autre site', () => {
   }
   assert.equal(safeNextPath('/enroll/abc?x=1', origin), '/enroll/abc?x=1')
   assert.equal(safeNextPath('/', origin), '/')
+})
+
+
+test('loginTarget filtre les destinations dangereuses issues de la query string', () => {
+  const origin = 'https://lms.example'
+  for (const value of [
+    'https%3A%2F%2Fevil.example',
+    '%2F%2Fevil.example',
+    '%2F%5Cevil.example',
+    '%2F%09%2Fevil.example',
+  ]) {
+    assert.equal(loginTarget(`?next=${value}`, origin), '/', value)
+  }
+  assert.equal(loginTarget('?next=%2Fcourses%2F42%3Ftab%3Dscorm', origin), '/courses/42?tab=scorm')
+  assert.equal(loginTarget('', origin), '/')
 })
